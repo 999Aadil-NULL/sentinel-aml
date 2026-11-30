@@ -1,0 +1,174 @@
+"""Evidence assembler: fixed, parameterised, read-only queries -> numbered facts F1-F6 + money-flow edges.
+
+Each fact = {id, text, values: {name: number}, query_name, params}. Every number printed in a fact's
+text is also in its `values` (the validator relies on this). No free-form SQL: only QUERIES below.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+from typing import Any
+
+import duckdb
+from pydantic import BaseModel
+
+# The ONLY SQL the evidence tools may run. All inputs are bound parameters.
+QUERIES: dict[str, str] = {
+    "alert_row": """
+        SELECT * FROM (
+            SELECT alert_id, account_id, day, score, rules_fired, reasons, scorecard_version, max_usd,
+                   rank() OVER (ORDER BY score DESC, max_usd DESC) AS rank_in_day,
+                   count(*) OVER () AS alerts_in_day
+            FROM alerts WHERE day = ?
+        ) WHERE alert_id = ?""",
+    "account_legs": """
+        SELECT 'out' AS direction, dst AS counterparty, to_bank AS cp_bank, day, amount_usd,
+               payment_format, payment_currency <> receiving_currency AS ccy_change
+        FROM trans WHERE src = ? AND dst <> src AND day BETWEEN ? AND ?
+        UNION ALL
+        SELECT 'in', src, from_bank, day, amount_usd, payment_format, payment_currency <> receiving_currency
+        FROM trans WHERE dst = ? AND src <> dst AND day BETWEEN ? AND ?""",
+    "prior_alerts": """
+        SELECT day, rules_fired FROM alerts
+        WHERE account_id = ? AND day BETWEEN ? AND ? ORDER BY day""",
+}
+HIGH_RISK_FORMATS = ("Bitcoin",)
+HISTORY_DAYS = 3
+MAX_EDGES = 30
+
+
+class Fact(BaseModel):
+    id: str
+    text: str
+    values: dict[str, float]
+    query_name: str
+    params: list[Any]
+
+
+class Evidence(BaseModel):
+    alert: dict[str, Any]
+    facts: list[Fact]
+    edges: list[dict[str, Any]]
+
+
+def _q(con: duckdb.DuckDBPyConnection, name: str, params: list[Any]) -> list[dict[str, Any]]:
+    cur = con.execute(QUERIES[name], params)
+    cols = [d[0] for d in cur.description]
+    return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
+
+
+def _usd(x: float) -> str:
+    return f"{x:,.0f}"
+
+
+def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
+    day_s, account = alert_id.split("|", 1)
+    day = dt.date.fromisoformat(day_s)
+    rows = _q(con, "alert_row", [day, alert_id])
+    if not rows:
+        raise KeyError(f"unknown alert {alert_id}")
+    a = rows[0]
+    prev = day - dt.timedelta(days=1)
+    lp = [account, prev, day, account, prev, day]
+    legs = _q(con, "account_legs", lp)
+    today = [x for x in legs if x["day"] == day]
+    inn = [x for x in today if x["direction"] == "in"]
+    out = [x for x in today if x["direction"] == "out"]
+    facts: list[Fact] = []
+
+    # F1 summary (today)
+    v1 = {
+        "n_in": len(inn), "in_usd": round(sum(x["amount_usd"] for x in inn)),
+        "n_out": len(out), "out_usd": round(sum(x["amount_usd"] for x in out)),
+    }  # fmt: skip
+    facts.append(Fact(
+        id="F1", query_name="account_legs", params=[str(p) for p in lp], values=v1,
+        text=(f"On {day}, account {account} received {v1['n_in']} transfers totalling "
+              f"{_usd(v1['in_usd'])} USD and sent {v1['n_out']} transfers totalling "
+              f"{_usd(v1['out_usd'])} USD (self-transfers excluded)."),
+    ))  # fmt: skip
+
+    # F2 counterparties (today)
+    v2 = {
+        "n_senders": len({x["counterparty"] for x in inn}),
+        "n_sender_banks": len({x["cp_bank"] for x in inn}),
+        "n_receivers": len({x["counterparty"] for x in out}),
+        "n_receiver_banks": len({x["cp_bank"] for x in out}),
+    }  # fmt: skip
+    facts.append(Fact(
+        id="F2", query_name="account_legs", params=[str(p) for p in lp], values=v2,
+        text=(f"Inflows came from {v2['n_senders']} distinct accounts at {v2['n_sender_banks']} banks; "
+              f"outflows went to {v2['n_receivers']} distinct accounts at {v2['n_receiver_banks']} banks."),
+    ))  # fmt: skip
+
+    # F3 pass-through (yesterday + today)
+    in48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "in"))
+    out48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "out"))
+    if in48 > 0:
+        pct = round(100 * out48 / in48)
+        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_pct_of_in": pct}
+        t3 = (f"Over {prev} and {day}, inflows were {_usd(in48)} USD and outflows {_usd(out48)} USD; "
+              f"outflows equal {pct}% of inflows.")  # fmt: skip
+    else:
+        v3 = {"in_2d_usd": 0, "out_2d_usd": out48}
+        t3 = f"Over {prev} and {day}, there were no inflows; outflows were {_usd(out48)} USD."
+    facts.append(Fact(id="F3", query_name="account_legs", params=[str(p) for p in lp], values=v3, text=t3))
+
+    # F4 formats / currency (today)
+    fmt_counts: dict[str, int] = {}
+    for x in today:
+        fmt_counts[x["payment_format"]] = fmt_counts.get(x["payment_format"], 0) + 1
+    n_ccy = sum(1 for x in today if x["ccy_change"])
+    n_hr = sum(1 for x in today if x["payment_format"] in HIGH_RISK_FORMATS)
+    fmts = ", ".join(f"{k} {v}" for k, v in sorted(fmt_counts.items(), key=lambda kv: -kv[1])) or "none"
+    v4 = {f"format_{k.replace(' ', '_')}": v for k, v in fmt_counts.items()} | {
+        "n_currency_change": n_ccy, "n_high_risk_format": n_hr,
+    }  # fmt: skip
+    facts.append(Fact(
+        id="F4", query_name="account_legs", params=[str(p) for p in lp], values=v4,
+        text=(f"Transactions by payment format: {fmts}. {n_ccy} involved a currency change; "
+              f"{n_hr} used a high-risk format ({', '.join(HIGH_RISK_FORMATS)})."),
+    ))  # fmt: skip
+
+    # F5 history
+    hp = [account, day - dt.timedelta(days=HISTORY_DAYS), prev]
+    hist = _q(con, "prior_alerts", hp)
+    k = len({h["day"] for h in hist})
+    detail = "; ".join(f"{h['day']}: {', '.join(h['rules_fired'])}" for h in hist)
+    facts.append(Fact(
+        id="F5", query_name="prior_alerts", params=[str(p) for p in hp],
+        values={"prior_alert_days": k, "history_window_days": HISTORY_DAYS},
+        text=f"Alerted on {k} of the previous {HISTORY_DAYS} days" + (f" ({detail})." if hist else "."),
+    ))  # fmt: skip
+
+    # F6 score
+    v6 = {"score": float(a["score"]), "score_scale": 100, "rank_in_day": a["rank_in_day"],
+          "alerts_in_day": a["alerts_in_day"]}  # fmt: skip
+    facts.append(Fact(
+        id="F6", query_name="alert_row", params=[str(day), alert_id], values=v6,
+        text=(f"Risk score {a['score']}/100 (scorecard {a['scorecard_version']}), rank {a['rank_in_day']} of "
+              f"{a['alerts_in_day']:,} alerts that day. Rules fired: {', '.join(a['rules_fired'])}."),
+    ))  # fmt: skip
+
+    # money-flow edges: aggregate yesterday+today legs per counterparty, keep the largest
+    agg: dict[tuple[str, str], dict[str, Any]] = {}
+    for x in legs:
+        key = (x["direction"], x["counterparty"])
+        e = agg.setdefault(key, {"usd": 0.0, "n": 0})
+        e["usd"] += x["amount_usd"]
+        e["n"] += 1
+    edges = [
+        {
+            "src": cp if d == "in" else account,
+            "dst": account if d == "in" else cp,
+            "usd": round(e["usd"]),
+            "n": e["n"],
+        }
+        for (d, cp), e in sorted(agg.items(), key=lambda kv: -kv[1]["usd"])[:MAX_EDGES]
+    ]
+    alert = {
+        k: a[k]
+        for k in ("alert_id", "account_id", "day", "score", "rules_fired", "reasons", "scorecard_version")
+    }
+    alert["day"] = str(alert["day"])
+    return Evidence(alert=alert, facts=facts, edges=edges)

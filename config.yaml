@@ -59,3 +59,11 @@ eval:
   recall_levels: [1.0, 0.95, 0.9]
   capacity_per_day: 100    # precision@K per day
   random_seed: 7
+
+# Demo alerts (chosen by `python -m src.demo --pick`)
+demo:
+  day: '2022-09-09'
+  alerts:
+    high_score_true: 2022-09-09|70_100428A51
+    high_score_false: 2022-09-09|70_100428930
+    low_score_false: 2022-09-09|1124_800C9C7D0
