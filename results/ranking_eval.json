@@ -1,0 +1,200 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T00:23:06",
+    "git_sha": "e41d23b",
+    "config_sha256": "12b8cdab3696",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      }
+    }
+  },
+  "report_days": [
+    "2022-09-07",
+    "2022-09-08",
+    "2022-09-09",
+    "2022-09-10"
+  ],
+  "alerts": 9322,
+  "true_alerts": 303,
+  "prevalence": 0.032503754559107485,
+  "pr_auc": {
+    "scorecard": 0.12610850364301804,
+    "amount": 0.027605096339192097,
+    "random": 0.034510121696627274,
+    "random_expected": 0.032503754559107485
+  },
+  "recall_cut": {
+    "scorecard": {
+      "1.00": {
+        "k": 9276,
+        "reviewed_share": 0.9950654366015876,
+        "fp_deferred": 46,
+        "fp_deferred_share": 0.0051003437188158335,
+        "alerts_deferred_share": 0.004934563398412358,
+        "analyst_hours_saved_per_1000_alerts": 2.4672816992061786
+      },
+      "0.95": {
+        "k": 8332,
+        "reviewed_share": 0.8937996138167775,
+        "fp_deferred": 975,
+        "fp_deferred_share": 0.10810511143142255,
+        "alerts_deferred_share": 0.10459128942287063,
+        "analyst_hours_saved_per_1000_alerts": 52.295644711435315
+      },
+      "0.90": {
+        "k": 6135,
+        "reviewed_share": 0.6581205749839091,
+        "fp_deferred": 3157,
+        "fp_deferred_share": 0.35003880696307793,
+        "alerts_deferred_share": 0.33866123149538724,
+        "analyst_hours_saved_per_1000_alerts": 169.33061574769363
+      }
+    },
+    "amount": {
+      "1.00": {
+        "k": 9307,
+        "reviewed_share": 0.9983909032396482,
+        "fp_deferred": 15,
+        "fp_deferred_share": 0.001663155560483424,
+        "alerts_deferred_share": 0.0016090967603518559,
+        "analyst_hours_saved_per_1000_alerts": 0.8045483801759279
+      },
+      "0.95": {
+        "k": 8983,
+        "reviewed_share": 0.963634413216048,
+        "fp_deferred": 324,
+        "fp_deferred_share": 0.035924160106441956,
+        "alerts_deferred_share": 0.03475649002360009,
+        "analyst_hours_saved_per_1000_alerts": 17.378245011800043
+      },
+      "0.90": {
+        "k": 8759,
+        "reviewed_share": 0.939605234928127,
+        "fp_deferred": 533,
+        "fp_deferred_share": 0.05909746091584433,
+        "alerts_deferred_share": 0.05717657155116928,
+        "analyst_hours_saved_per_1000_alerts": 28.58828577558464
+      }
+    },
+    "random": {
+      "1.00": {
+        "k": 9312,
+        "reviewed_share": 0.9989272688264321,
+        "fp_deferred": 10,
+        "fp_deferred_share": 0.001108770373655616,
+        "alerts_deferred_share": 0.001072731173567904,
+        "analyst_hours_saved_per_1000_alerts": 0.536365586783952
+      },
+      "0.95": {
+        "k": 8852,
+        "reviewed_share": 0.9495816348423085,
+        "fp_deferred": 455,
+        "fp_deferred_share": 0.05044905200133053,
+        "alerts_deferred_share": 0.04880926839733963,
+        "analyst_hours_saved_per_1000_alerts": 24.404634198669815
+      },
+      "0.90": {
+        "k": 8376,
+        "reviewed_share": 0.8985196309804763,
+        "fp_deferred": 916,
+        "fp_deferred_share": 0.10156336622685441,
+        "alerts_deferred_share": 0.09826217549881999,
+        "analyst_hours_saved_per_1000_alerts": 49.13108774941
+      }
+    }
+  },
+  "precision_at_k_per_day": {
+    "k": 100,
+    "scorecard": {
+      "mean": 0.19,
+      "per_day": {
+        "2022-09-07": 0.18,
+        "2022-09-08": 0.17,
+        "2022-09-09": 0.19,
+        "2022-09-10": 0.22
+      }
+    },
+    "amount": {
+      "mean": 0.0375,
+      "per_day": {
+        "2022-09-07": 0.04,
+        "2022-09-08": 0.04,
+        "2022-09-09": 0.03,
+        "2022-09-10": 0.04
+      }
+    }
+  },
+  "assumptions": {
+    "minutes_per_alert": 30,
+    "tie_break": "score, then max_usd, then alert_id"
+  }
+}

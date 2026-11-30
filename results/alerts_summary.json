@@ -1,0 +1,223 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T00:22:43",
+    "git_sha": "e41d23b",
+    "config_sha256": "12b8cdab3696",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      }
+    }
+  },
+  "by_period": {
+    "calibration": {
+      "alerts": 19387,
+      "days": 6,
+      "true_alerts": 387,
+      "active_account_days": 1534411,
+      "alerts_per_day": 3231.1666666666665,
+      "false_positive_share": 0.9800381699076701,
+      "alert_rate": 0.012634815574184492
+    },
+    "report": {
+      "alerts": 9322,
+      "days": 4,
+      "true_alerts": 303,
+      "active_account_days": 944951,
+      "alerts_per_day": 2330.5,
+      "false_positive_share": 0.9674962454408925,
+      "alert_rate": 0.009865061786272515
+    }
+  },
+  "alerts_per_day": {
+    "2022-09-01": {
+      "alerts": 6838,
+      "true": 65
+    },
+    "2022-09-02": {
+      "alerts": 6173,
+      "true": 63
+    },
+    "2022-09-03": {
+      "alerts": 985,
+      "true": 49
+    },
+    "2022-09-04": {
+      "alerts": 731,
+      "true": 51
+    },
+    "2022-09-05": {
+      "alerts": 2328,
+      "true": 80
+    },
+    "2022-09-06": {
+      "alerts": 2332,
+      "true": 79
+    },
+    "2022-09-07": {
+      "alerts": 2345,
+      "true": 73
+    },
+    "2022-09-08": {
+      "alerts": 2342,
+      "true": 71
+    },
+    "2022-09-09": {
+      "alerts": 3771,
+      "true": 101
+    },
+    "2022-09-10": {
+      "alerts": 864,
+      "true": 58
+    },
+    "2022-09-11": {
+      "alerts": 7,
+      "true": 7
+    },
+    "2022-09-12": {
+      "alerts": 4,
+      "true": 4
+    },
+    "2022-09-13": {
+      "alerts": 4,
+      "true": 4
+    },
+    "2022-09-14": {
+      "alerts": 2,
+      "true": 2
+    }
+  },
+  "rule_coverage_report": {
+    "laundering_accounts": 2693,
+    "covered": 198,
+    "coverage": 0.07352395098403268
+  },
+  "per_rule_report": {
+    "R1_LARGE": {
+      "alerts": 4568,
+      "precision": 0.021453590192644482
+    },
+    "R3_FANIN": {
+      "alerts": 1290,
+      "precision": 0.08449612403100776
+    },
+    "R4_FANOUT": {
+      "alerts": 3038,
+      "precision": 0.04970375246872943
+    },
+    "R5_PASSTHRU": {
+      "alerts": 741,
+      "precision": 0.024291497975708502
+    }
+  },
+  "pattern_coverage_report": {
+    "BIPARTITE": {
+      "attempts": 18,
+      "detected": 2,
+      "coverage": 0.1111111111111111
+    },
+    "CYCLE": {
+      "attempts": 18,
+      "detected": 2,
+      "coverage": 0.1111111111111111
+    },
+    "FAN-IN": {
+      "attempts": 17,
+      "detected": 4,
+      "coverage": 0.23529411764705882
+    },
+    "FAN-OUT": {
+      "attempts": 19,
+      "detected": 1,
+      "coverage": 0.05263157894736842
+    },
+    "GATHER-SCATTER": {
+      "attempts": 20,
+      "detected": 6,
+      "coverage": 0.3
+    },
+    "RANDOM": {
+      "attempts": 17,
+      "detected": 1,
+      "coverage": 0.058823529411764705
+    },
+    "SCATTER-GATHER": {
+      "attempts": 19,
+      "detected": 8,
+      "coverage": 0.42105263157894735
+    },
+    "STACK": {
+      "attempts": 15,
+      "detected": 8,
+      "coverage": 0.5333333333333333
+    }
+  }
+}
