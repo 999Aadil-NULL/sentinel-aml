@@ -1,4 +1,4 @@
-"""Rule logic on tiny hand-made fixtures (one positive, one negative per rule), labelling, split boundary."""
+"""Rule logic on tiny hand-made fixtures (one positive, one negative per rule), labelling, period boundary."""
 
 import datetime as dt
 
@@ -7,7 +7,7 @@ import pytest
 
 from src.label import label_alerts, pattern_coverage, rule_coverage
 from src.rules import generate_alerts
-from src.split import split_bounds, split_expr
+from src.split import period_bounds, period_expr
 
 R = {
     "large_usd": 100_000, "ctr_usd": 10_000, "struct_min_count": 3, "fanin_min": 3, "fanout_min": 3,
@@ -107,35 +107,35 @@ def test_label_within_one_day():
     assert lab["A"] == 1 and lab["C"] == 0 and lab["B"] == 0
 
 
-CFG = {"split": {"train": ["2022-09-01", "2022-09-02"], "val": ["2022-09-03", "2022-09-03"],
-                 "test": ["2022-09-04", "2022-09-10"]}}  # fmt: skip
+CFG = {"periods": {"calibration": ["2022-09-01", "2022-09-03"], "report": ["2022-09-04", "2022-09-10"]}}
 
 
-def test_split_boundary():
-    days = pl.DataFrame({"day": [dt.date(2022, 9, d) for d in (1, 2, 3, 4, 10, 11)]})
-    assert days.with_columns(split_expr(CFG))["split"].to_list() == [
-        "train",
-        "train",
-        "val",
-        "test",
-        "test",
-        None,
-    ]
-    with pytest.raises(AssertionError):
-        split_bounds({"split": {"train": ["2022-09-01", "2022-09-03"], "val": ["2022-09-03", "2022-09-04"],
-                                "test": ["2022-09-05", "2022-09-06"]}})  # fmt: skip
+def test_period_boundary():
+    days = pl.DataFrame({"day": [dt.date(2022, 9, d) for d in (1, 3, 4, 10, 11)]})
+    got = days.with_columns(period_expr(CFG))["period"].to_list()
+    assert got == ["calibration", "calibration", "report", "report", None]
+    with pytest.raises(AssertionError):  # overlapping periods are rejected
+        period_bounds(
+            {"periods": {"calibration": ["2022-09-01", "2022-09-04"], "report": ["2022-09-04", "2022-09-06"]}}
+        )
 
 
 def test_coverage():
     rows = [tx("A", "B", 100_000, day=4), tx("A", "Z", 5, day=4, lab=1), tx("Q", "W", 5, day=5, lab=1)]
     t = frame(rows)
     alerts, _ = generate_alerts(t, R)
-    lab = label_alerts(alerts, t).with_columns(split_expr(CFG))
-    cov = rule_coverage(lab, t, split_expr(CFG))["test"]
-    # laundering accounts in test: A, Z, Q, W -> only A alerted
+    lab = label_alerts(alerts, t).with_columns(period_expr(CFG))
+    cov = rule_coverage(lab, t, period_expr(CFG))["report"]
+    # laundering accounts in the report period: A, Z, Q, W -> only A alerted
     assert cov == {"laundering_accounts": 4, "covered": 1, "coverage": 0.25}
     pats = t.filter(pl.col("is_laundering") == 1).with_columns(
         pl.Series("pattern_id", [0, 1]), pl.Series("pattern_type", ["FAN-IN", "CYCLE"])
     )
-    pc = pattern_coverage(lab, pats, split_expr(CFG))["test"]
+    pc = pattern_coverage(lab, pats, period_expr(CFG))["report"]
     assert pc["FAN-IN"]["detected"] == 1 and pc["CYCLE"]["detected"] == 0
+
+
+def test_disabled_rule_never_fires():
+    r = R | {"enabled": ["R3_FANIN"]}
+    alerts, _ = generate_alerts(frame([tx("A", "B", 1_000_000)]), r)
+    assert alerts.height == 0  # R1 would fire, but it is disabled

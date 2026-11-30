@@ -45,6 +45,8 @@ def account_day_stats(trans: pl.DataFrame | pl.LazyFrame, r: dict[str, Any]) -> 
         (is_out & pl.col("amount_usd").is_between(0.8 * ctr, ctr, closed="left")).sum().alias("n_struct"),
         pl.col("counterparty").filter(is_in & ext).n_unique().alias("n_senders"),
         pl.col("counterparty").filter(is_out & ext).n_unique().alias("n_receivers"),
+        pl.col("counterparty").filter(ext).n_unique().alias("n_counterparties"),
+        risky.sum().alias("n_xccy_or_high_risk"),
         (risky & (pl.col("amount_usd") >= r["xccy_min_usd"])).sum().alias("n_xccy_risky"),
     )
 
@@ -78,22 +80,29 @@ def account_day_stats(trans: pl.DataFrame | pl.LazyFrame, r: dict[str, Any]) -> 
 
 
 def apply_rules(stats: pl.LazyFrame, r: dict[str, Any], first_day=None) -> pl.LazyFrame:
-    """Add one boolean column per rule. `first_day`: dataset start; R7 is off on it (no history)."""
+    """Add one boolean column per rule (disabled rules are always False).
+
+    `first_day`: dataset start; R7 is off on it (no counterparty history yet).
+    """
     r7 = pl.col("n_new_cp") >= r["newcp_min"]
     if first_day is not None:
         r7 = r7 & (pl.col("day") > first_day)
+    exprs = {
+        "R1_LARGE": pl.col("max_usd") >= r["large_usd"],
+        "R2_STRUCT": pl.col("n_struct") >= r["struct_min_count"],
+        "R3_FANIN": pl.col("n_senders") >= r["fanin_min"],
+        "R4_FANOUT": pl.col("n_receivers") >= r["fanout_min"],
+        "R5_PASSTHRU": (pl.col("in_48h") >= r["passthru_min_in_usd"])
+        & (pl.col("out_48h") >= r["passthru_ratio"] * pl.col("in_48h"))
+        & (pl.col("out_usd") > 0),
+        "R6_XCCY": pl.col("n_xccy_risky") > 0,
+        "R7_NEWCP": r7,
+    }
+    enabled = set(r.get("enabled", RULE_IDS))
+    unknown = enabled - set(RULE_IDS)
+    assert not unknown, f"unknown rules in config: {unknown}"
     return stats.with_columns(
-        (pl.col("max_usd") >= r["large_usd"]).alias("R1_LARGE"),
-        (pl.col("n_struct") >= r["struct_min_count"]).alias("R2_STRUCT"),
-        (pl.col("n_senders") >= r["fanin_min"]).alias("R3_FANIN"),
-        (pl.col("n_receivers") >= r["fanout_min"]).alias("R4_FANOUT"),
-        (
-            (pl.col("in_48h") >= r["passthru_min_in_usd"])
-            & (pl.col("out_48h") >= r["passthru_ratio"] * pl.col("in_48h"))
-            & (pl.col("out_usd") > 0)
-        ).alias("R5_PASSTHRU"),
-        (pl.col("n_xccy_risky") > 0).alias("R6_XCCY"),
-        r7.alias("R7_NEWCP"),
+        [(e if k in enabled else pl.lit(False)).fill_null(False).alias(k) for k, e in exprs.items()]
     ).with_columns(pl.sum_horizontal([pl.col(c).cast(pl.Int8) for c in RULE_IDS]).alias("n_rules"))
 
 

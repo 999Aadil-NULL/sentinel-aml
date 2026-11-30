@@ -1,35 +1,57 @@
+dataset: HI-Small   # file prefix in data/raw (HI-Small_Trans.csv, HI-Small_Patterns.txt, HI-Small_accounts.csv)
+
 paths:
-  raw_trans: data/raw/HI-Small_Trans.csv
-  raw_patterns: data/raw/HI-Small_Patterns.txt
-  raw_accounts: data/raw/HI-Small_accounts.csv
   trans: data/trans.parquet
   accounts: data/accounts.parquet
   patterns: data/patterns.parquet
+  alerts: data/alerts.parquet
   fx: results/fx_rates.json
   ingest_stats: results/ingest_stats.json
 
-# Temporal split (inclusive day ranges). PROVISIONAL: prior-work boundaries.
-# Confirm from rows-per-day printed by `make ingest`; drop sparse tail days.
-split:
-  train: ["2022-09-01", "2022-09-06"]
-  val:   ["2022-09-07", "2022-09-08"]
-  test:  ["2022-09-09", "2022-09-18"]
+# Calibration days: thresholds + scorecard weights set here from ALERT VOLUMES ONLY (no labels).
+# Report days: every metric is reported here. PROVISIONAL until ingest prints rows per day.
+periods:
+  calibration: ["2022-09-01", "2022-09-06"]
+  report: ["2022-09-07", "2022-09-18"]
 
-# FX: USD rate per currency = median(amount_X / amount_USD) over cross-currency txns involving USD.
+# FX: units of currency per 1 USD. If `units_per_usd` is empty, ingest derives the rates from the data
+# (median received/paid on cross-currency txns with USD on one side) and writes them to results/fx_rates.json.
+# Freeze them here after the first run if you want a fixed table. Approximate either way.
 fx:
   min_pairs: 5
+  units_per_usd: {}
 
 rules:
+  enabled: [R1_LARGE, R3_FANIN, R4_FANOUT, R5_PASSTHRU]   # v1 set (ARCHITECTURE §4)
   large_usd: 100000        # R1
-  ctr_usd: 10000           # R2 structuring band [0.8*ctr, ctr)
-  struct_min_count: 3
   fanin_min: 8             # R3 distinct senders/day
   fanout_min: 8            # R4 distinct receivers/day
-  passthru_min_in_usd: 5000  # R5
+  passthru_min_in_usd: 5000  # R5 inflow over today + yesterday
   passthru_ratio: 0.9
+  # extra rules (implemented, off in v1)
+  ctr_usd: 10000           # R2 structuring band [0.8*ctr, ctr)
+  struct_min_count: 3
   xccy_min_usd: 10000      # R6
+  newcp_min: 6             # R7
   high_risk_formats: ["Bitcoin"]
-  newcp_min: 6             # R7 first-time counterparties/day
+
+# Scorecard (ARCHITECTURE §5). Set from domain reasoning BEFORE looking at labels.
+# Log any change made after seeing report-day results in docs/PROGRESS.md and the README.
+scorecard:
+  version: v1.0
+  rule_points: {R5_PASSTHRU: 4, R3_FANIN: 3, R4_FANOUT: 3, R1_LARGE: 2}
+  multi_rule_min: 2
+  multi_rule_points: 2
+  counterparties_high: 10
+  counterparties_high_points: 2
+  counterparties_mid: 5
+  counterparties_mid_points: 1
+  xccy_or_high_risk_points: 1
+  recent_alert_days: 3
+  recent_alert_points: 1
 
 eval:
-  minutes_per_alert: 30    # benchmark range 30-45 min per L1 review
+  minutes_per_alert: 30    # assumption; benchmark range 30-45 min per L1 review
+  recall_levels: [1.0, 0.95, 0.9]
+  capacity_per_day: 100    # precision@K per day
+  random_seed: 7

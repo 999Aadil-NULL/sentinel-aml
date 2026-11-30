@@ -212,10 +212,25 @@ def print_stats(s: dict[str, Any]) -> None:
 def run(cfg: dict[str, Any] | None = None) -> dict[str, Any]:
     cfg = cfg or load_config()
     p = {k: ROOT / v for k, v in cfg["paths"].items()}
+    ds = cfg["dataset"]
+    p |= {
+        "raw_trans": ROOT / f"data/raw/{ds}_Trans.csv",
+        "raw_patterns": ROOT / f"data/raw/{ds}_Patterns.txt",
+        "raw_accounts": ROOT / f"data/raw/{ds}_accounts.csv",
+    }
     if not p["raw_trans"].exists():
-        raise SystemExit(f"Missing {p['raw_trans']}. Download HI-Small from Kaggle into data/raw/.")
+        raise SystemExit(f"Missing {p['raw_trans']}. Download {ds} from Kaggle into data/raw/.")
     df = read_trans_csv(p["raw_trans"])
-    fx = derive_fx(df, cfg["fx"]["min_pairs"])
+    fixed = cfg["fx"].get("units_per_usd") or {}
+    if fixed:
+        ccy = set(df["payment_currency"].unique()) | set(df["receiving_currency"].unique())
+        fx = {
+            "units_per_usd": fixed,
+            "source": "fixed table in config.yaml",
+            "missing": sorted(ccy - set(fixed)),
+        }
+    else:
+        fx = derive_fx(df, cfg["fx"]["min_pairs"])
     if fx["missing"]:
         print(f"WARNING: no USD rate for {fx['missing']}; amount_usd will be null for those rows")
     df = add_usd(df, fx["units_per_usd"])

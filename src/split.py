@@ -1,4 +1,8 @@
-"""Temporal split: train on earlier days, test on later days. Never random (that leaks future patterns)."""
+"""Calibration days vs report days (by date, never random).
+
+Calibration days: rule thresholds and scorecard weights are set from alert volumes only (no labels).
+Report days: every metric is reported here. Labels are used for evaluation only.
+"""
 
 from __future__ import annotations
 
@@ -7,24 +11,26 @@ from typing import Any
 
 import polars as pl
 
-SPLITS = ("train", "val", "test")
+PERIODS = ("calibration", "report")
 
 
-def _d(s: str) -> dt.date:
-    return dt.date.fromisoformat(s)
+def period_bounds(cfg: dict[str, Any]) -> dict[str, tuple[dt.date, dt.date]]:
+    b = {k: tuple(dt.date.fromisoformat(x) for x in cfg["periods"][k]) for k in PERIODS}
+    assert b["calibration"][0] <= b["calibration"][1] < b["report"][0] <= b["report"][1], (
+        f"calibration days must all come before report days: {b}"
+    )
+    return b  # type: ignore[return-value]
 
 
-def split_bounds(cfg: dict[str, Any]) -> dict[str, tuple[dt.date, dt.date]]:
-    b = {k: (_d(cfg["split"][k][0]), _d(cfg["split"][k][1])) for k in SPLITS}
-    # Splits must be ordered and non-overlapping: train < val < test.
-    assert b["train"][1] < b["val"][0] and b["val"][1] < b["test"][0], f"overlapping/misordered split: {b}"
-    return b
-
-
-def split_expr(cfg: dict[str, Any], day_col: str = "day") -> pl.Expr:
-    """Polars expression mapping a date column to 'train'/'val'/'test' (null outside all ranges)."""
-    b = split_bounds(cfg)
+def period_expr(cfg: dict[str, Any], day_col: str = "day") -> pl.Expr:
+    """Map a date column to 'calibration' / 'report' (null outside both, e.g. dropped sparse days)."""
+    b = period_bounds(cfg)
     d = pl.col(day_col)
-    expr = pl.when(d.is_between(*b["train"])).then(pl.lit("train"))
-    expr = expr.when(d.is_between(*b["val"])).then(pl.lit("val"))
-    return expr.when(d.is_between(*b["test"])).then(pl.lit("test")).otherwise(None).alias("split")
+    return (
+        pl.when(d.is_between(*b["calibration"]))
+        .then(pl.lit("calibration"))
+        .when(d.is_between(*b["report"]))
+        .then(pl.lit("report"))
+        .otherwise(None)
+        .alias("period")
+    )
