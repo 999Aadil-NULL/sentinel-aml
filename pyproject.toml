@@ -1,0 +1,38 @@
+[project]
+name = "sentinel-aml"
+version = "0.1.0"
+description = "AI copilot for AML alert triage: rules -> ML ranking -> grounded LLM narrative -> human decision"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "polars>=1.0",
+  "duckdb>=1.0",
+  "pyarrow>=15",
+  "networkx>=3.2",
+  "lightgbm>=4.3",
+  "scikit-learn>=1.4",
+  "pydantic>=2.6",
+  "google-genai>=0.3",
+  "python-dotenv>=1.0",
+  "pyyaml>=6.0",
+  "matplotlib>=3.8",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "streamlit>=1.33",
+]
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.4"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,35 @@
+paths:
+  raw_trans: data/raw/HI-Small_Trans.csv
+  raw_patterns: data/raw/HI-Small_Patterns.txt
+  raw_accounts: data/raw/HI-Small_accounts.csv
+  trans: data/trans.parquet
+  accounts: data/accounts.parquet
+  patterns: data/patterns.parquet
+  fx: results/fx_rates.json
+  ingest_stats: results/ingest_stats.json
+
+# Temporal split (inclusive day ranges). PROVISIONAL: prior-work boundaries.
+# Confirm from rows-per-day printed by `make ingest`; drop sparse tail days.
+split:
+  train: ["2022-09-01", "2022-09-06"]
+  val:   ["2022-09-07", "2022-09-08"]
+  test:  ["2022-09-09", "2022-09-18"]
+
+# FX: USD rate per currency = median(amount_X / amount_USD) over cross-currency txns involving USD.
+fx:
+  min_pairs: 5
+
+rules:
+  large_usd: 100000        # R1
+  ctr_usd: 10000           # R2 structuring band [0.8*ctr, ctr)
+  struct_min_count: 3
+  fanin_min: 8             # R3 distinct senders/day
+  fanout_min: 8            # R4 distinct receivers/day
+  passthru_min_in_usd: 5000  # R5
+  passthru_ratio: 0.9
+  xccy_min_usd: 10000      # R6
+  high_risk_formats: ["Bitcoin"]
+  newcp_min: 6             # R7 first-time counterparties/day
+
+eval:
+  minutes_per_alert: 30    # benchmark range 30-45 min per L1 review
