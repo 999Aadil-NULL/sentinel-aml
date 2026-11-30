@@ -4,7 +4,7 @@
   python -m src.demo [--fake]     # build evidence + narrative for each demo alert (Gemini, or FakeLLM)
 
 Labels are used here ONLY to choose illustrative demo cases (one true, two false); they never reach
-the evidence, the prompt or the score.
+the evidence, the prompt or the score. The true case must have <= 50 counterparties (readability).
 """
 
 from __future__ import annotations
@@ -25,7 +25,10 @@ from src.narrative import draft_narrative
 def pick(cfg: dict) -> dict:
     a = pl.read_parquet(ROOT / cfg["paths"]["alerts"]).filter(pl.col("period") == "report")
     order = ["score", "max_usd"]
-    tp = a.filter(pl.col("label") == 1).sort(order, descending=True).row(0, named=True)
+    # readability rule (label-free): prefer a true case an investigator can read in a demo,
+    # i.e. <= 50 counterparties that day, not a mega-hub that touched one laundering txn
+    readable = pl.col("n_counterparties") <= 50
+    tp = a.filter((pl.col("label") == 1) & readable).sort(order, descending=True).row(0, named=True)
     day = tp["day"]
     d = a.filter(pl.col("day") == day)
     high_fp = d.filter(pl.col("label") == 0).sort(order, descending=True).row(0, named=True)

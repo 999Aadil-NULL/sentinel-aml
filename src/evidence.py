@@ -83,8 +83,8 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     }  # fmt: skip
     facts.append(Fact(
         id="F1", query_name="account_legs", params=[str(p) for p in lp], values=v1,
-        text=(f"On {day}, account {account} received {v1['n_in']} transfers totalling "
-              f"{_usd(v1['in_usd'])} USD and sent {v1['n_out']} transfers totalling "
+        text=(f"On {day}, account {account} received {v1['n_in']:,} transfers totalling "
+              f"{_usd(v1['in_usd'])} USD and sent {v1['n_out']:,} transfers totalling "
               f"{_usd(v1['out_usd'])} USD (self-transfers excluded)."),
     ))  # fmt: skip
 
@@ -97,18 +97,24 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     }  # fmt: skip
     facts.append(Fact(
         id="F2", query_name="account_legs", params=[str(p) for p in lp], values=v2,
-        text=(f"Inflows came from {v2['n_senders']} distinct accounts at {v2['n_sender_banks']} banks; "
-              f"outflows went to {v2['n_receivers']} distinct accounts at {v2['n_receiver_banks']} banks."),
+        text=(f"Inflows came from {v2['n_senders']:,} distinct accounts at {v2['n_sender_banks']:,} banks; "
+              f"outflows went to {v2['n_receivers']:,} distinct accounts "
+              f"at {v2['n_receiver_banks']:,} banks."),
     ))  # fmt: skip
 
     # F3 pass-through (yesterday + today)
     in48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "in"))
     out48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "out"))
-    if in48 > 0:
+    if in48 > 0 and out48 <= 2 * in48:
         pct = round(100 * out48 / in48)
         v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_pct_of_in": pct}
         t3 = (f"Over {prev} and {day}, inflows were {_usd(in48)} USD and outflows {_usd(out48)} USD; "
               f"outflows equal {pct}% of inflows.")  # fmt: skip
+    elif in48 > 0:
+        times = round(out48 / in48, 1)
+        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_times_in": times}
+        t3 = (f"Over {prev} and {day}, inflows were {_usd(in48)} USD and outflows {_usd(out48)} USD; "
+              f"outflows were {times:,} times inflows, so funds did not simply pass through.")  # fmt: skip
     else:
         v3 = {"in_2d_usd": 0, "out_2d_usd": out48}
         t3 = f"Over {prev} and {day}, there were no inflows; outflows were {_usd(out48)} USD."
@@ -120,14 +126,14 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
         fmt_counts[x["payment_format"]] = fmt_counts.get(x["payment_format"], 0) + 1
     n_ccy = sum(1 for x in today if x["ccy_change"])
     n_hr = sum(1 for x in today if x["payment_format"] in HIGH_RISK_FORMATS)
-    fmts = ", ".join(f"{k} {v}" for k, v in sorted(fmt_counts.items(), key=lambda kv: -kv[1])) or "none"
+    fmts = ", ".join(f"{k} {v:,}" for k, v in sorted(fmt_counts.items(), key=lambda kv: -kv[1])) or "none"
     v4 = {f"format_{k.replace(' ', '_')}": v for k, v in fmt_counts.items()} | {
         "n_currency_change": n_ccy, "n_high_risk_format": n_hr,
     }  # fmt: skip
     facts.append(Fact(
         id="F4", query_name="account_legs", params=[str(p) for p in lp], values=v4,
-        text=(f"Transactions by payment format: {fmts}. {n_ccy} involved a currency change; "
-              f"{n_hr} used a high-risk format ({', '.join(HIGH_RISK_FORMATS)})."),
+        text=(f"Transactions by payment format: {fmts}. {n_ccy:,} involved a currency change; "
+              f"{n_hr:,} used a high-risk format ({', '.join(HIGH_RISK_FORMATS)})."),
     ))  # fmt: skip
 
     # F5 history
@@ -146,8 +152,9 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
           "alerts_in_day": a["alerts_in_day"]}  # fmt: skip
     facts.append(Fact(
         id="F6", query_name="alert_row", params=[str(day), alert_id], values=v6,
-        text=(f"Risk score {a['score']}/100 (scorecard {a['scorecard_version']}), rank {a['rank_in_day']} of "
-              f"{a['alerts_in_day']:,} alerts that day. Rules fired: {', '.join(a['rules_fired'])}."),
+        text=(f"Risk score {a['score']}/100 (scorecard {a['scorecard_version']}), "
+              f"rank {a['rank_in_day']:,} of {a['alerts_in_day']:,} alerts that day. "
+              f"Rules fired: {', '.join(a['rules_fired'])}."),
     ))  # fmt: skip
 
     # money-flow edges: aggregate yesterday+today legs per counterparty, keep the largest

@@ -1,0 +1,785 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T01:01:53",
+    "git_sha": "8fd2951",
+    "config_sha256": "a4b9f4e08e6d",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      }
+    }
+  },
+  "model": "gemini-3.8-flash",
+  "high_score_true": {
+    "evidence": {
+      "alert": {
+        "alert_id": "2022-09-09|1_8001275E0",
+        "account_id": "1_8001275E0",
+        "day": "2022-09-09",
+        "score": 66.7,
+        "rules_fired": [
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "reasons": [
+          "Pass-through: 133% of 2,308,421 USD inflow sent out within 2 days",
+          "Fan-out: 8 distinct receivers today",
+          "2 rules fired together",
+          "10 distinct counterparties today",
+          "1 cross-currency or high-risk-format transactions"
+        ],
+        "scorecard_version": "v1.0"
+      },
+      "facts": [
+        {
+          "id": "F1",
+          "text": "On 2022-09-09, account 1_8001275E0 received 3 transfers totalling 1,154,210 USD and sent 21 transfers totalling 3,002,279 USD (self-transfers excluded).",
+          "values": {
+            "n_in": 3.0,
+            "in_usd": 1154210.0,
+            "n_out": 21.0,
+            "out_usd": 3002279.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09",
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "Inflows came from 2 distinct accounts at 2 banks; outflows went to 8 distinct accounts at 7 banks.",
+          "values": {
+            "n_senders": 2.0,
+            "n_sender_banks": 2.0,
+            "n_receivers": 8.0,
+            "n_receiver_banks": 7.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09",
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows 3,068,568 USD; outflows equal 133% of inflows.",
+          "values": {
+            "in_2d_usd": 2308421.0,
+            "out_2d_usd": 3068568.0,
+            "out_pct_of_in": 133.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09",
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "Transactions by payment format: Cheque 9, Credit Card 6, ACH 5, Cash 3, Wire 1. 0 involved a currency change; 0 used a high-risk format (Bitcoin).",
+          "values": {
+            "format_Cheque": 9.0,
+            "format_Cash": 3.0,
+            "format_Credit_Card": 6.0,
+            "format_ACH": 5.0,
+            "format_Wire": 1.0,
+            "n_currency_change": 0.0,
+            "n_high_risk_format": 0.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09",
+            "1_8001275E0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "Alerted on 0 of the previous 3 days.",
+          "values": {
+            "prior_alert_days": 0.0,
+            "history_window_days": 3.0
+          },
+          "query_name": "prior_alerts",
+          "params": [
+            "1_8001275E0",
+            "2022-09-06",
+            "2022-09-08"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "Risk score 66.7/100 (scorecard v1.0), rank 20 of 3,771 alerts that day. Rules fired: R4_FANOUT, R5_PASSTHRU.",
+          "values": {
+            "score": 66.7,
+            "score_scale": 100.0,
+            "rank_in_day": 20.0,
+            "alerts_in_day": 3771.0
+          },
+          "query_name": "alert_row",
+          "params": [
+            "2022-09-09",
+            "2022-09-09|1_8001275E0"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "src": "1_8001275E0",
+          "dst": "2824_80140EF90",
+          "usd": 2649380,
+          "n": 3
+        },
+        {
+          "src": "70_100428660",
+          "dst": "1_8001275E0",
+          "usd": 2303167,
+          "n": 2
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "10_800785580",
+          "usd": 175295,
+          "n": 4
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "23833_80426FC30",
+          "usd": 129398,
+          "n": 6
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "1362_8002D6440",
+          "usd": 69008,
+          "n": 4
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "1588_800595E30",
+          "usd": 25047,
+          "n": 2
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "19_8000AEDD0",
+          "usd": 17260,
+          "n": 1
+        },
+        {
+          "src": "1_8000555D0",
+          "dst": "1_8001275E0",
+          "usd": 5254,
+          "n": 4
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "10_800805630",
+          "usd": 1873,
+          "n": 4
+        },
+        {
+          "src": "1_8001275E0",
+          "dst": "22164_801301C60",
+          "usd": 1307,
+          "n": 4
+        }
+      ]
+    },
+    "result": {
+      "alert_id": "2022-09-09|1_8001275E0",
+      "status": "unavailable",
+      "narrative": null,
+      "errors": [
+        "LLM unavailable: ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      ],
+      "first_try_errors": [],
+      "attempts": 0,
+      "attempt_log": [],
+      "model": "gemini-3.8-flash",
+      "prompt_version": "narrative_v1",
+      "prompt_hash": "fa610b68235a",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 68.10052610002458
+    }
+  },
+  "high_score_false": {
+    "evidence": {
+      "alert": {
+        "alert_id": "2022-09-09|70_100428930",
+        "account_id": "70_100428930",
+        "day": "2022-09-09",
+        "score": 72.2,
+        "rules_fired": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT"
+        ],
+        "reasons": [
+          "Fan-in: 17 distinct senders today",
+          "Fan-out: 423 distinct receivers today",
+          "Large value: largest transaction 31,342,787 USD",
+          "3 rules fired together",
+          "440 distinct counterparties today",
+          "Also alerted in the previous 3 days"
+        ],
+        "scorecard_version": "v1.0"
+      },
+      "facts": [
+        {
+          "id": "F1",
+          "text": "On 2022-09-09, account 70_100428930 received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD (self-transfers excluded).",
+          "values": {
+            "n_in": 17.0,
+            "in_usd": 10446.0,
+            "n_out": 853.0,
+            "out_usd": 78460733.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09",
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "Inflows came from 17 distinct accounts at 15 banks; outflows went to 423 distinct accounts at 27 banks.",
+          "values": {
+            "n_senders": 17.0,
+            "n_sender_banks": 15.0,
+            "n_receivers": 423.0,
+            "n_receiver_banks": 27.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09",
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "Over 2022-09-08 and 2022-09-09, inflows were 10,446 USD and outflows 143,000,005 USD; outflows were 13,689.5 times inflows, so funds did not simply pass through.",
+          "values": {
+            "in_2d_usd": 10446.0,
+            "out_2d_usd": 143000005.0,
+            "out_times_in": 13689.5
+          },
+          "query_name": "account_legs",
+          "params": [
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09",
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "Transactions by payment format: Cheque 418, Credit Card 249, Cash 203. 0 involved a currency change; 0 used a high-risk format (Bitcoin).",
+          "values": {
+            "format_Cheque": 418.0,
+            "format_Cash": 203.0,
+            "format_Credit_Card": 249.0,
+            "n_currency_change": 0.0,
+            "n_high_risk_format": 0.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09",
+            "70_100428930",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "Alerted on 3 of the previous 3 days (2022-09-06: R1_LARGE, R4_FANOUT; 2022-09-07: R1_LARGE, R4_FANOUT; 2022-09-08: R1_LARGE, R4_FANOUT).",
+          "values": {
+            "prior_alert_days": 3.0,
+            "history_window_days": 3.0
+          },
+          "query_name": "prior_alerts",
+          "params": [
+            "70_100428930",
+            "2022-09-06",
+            "2022-09-08"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "Risk score 72.2/100 (scorecard v1.0), rank 14 of 3,771 alerts that day. Rules fired: R1_LARGE, R3_FANIN, R4_FANOUT.",
+          "values": {
+            "score": 72.2,
+            "score_scale": 100.0,
+            "rank_in_day": 14.0,
+            "alerts_in_day": 3771.0
+          },
+          "query_name": "alert_row",
+          "params": [
+            "2022-09-09",
+            "2022-09-09|70_100428930"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "src": "70_100428930",
+          "dst": "134939_80D85BB10",
+          "usd": 62685574,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "211_80CFBA1D0",
+          "usd": 16327385,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "35520_80D842A60",
+          "usd": 9355262,
+          "n": 3
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235580_80CF24C20",
+          "usd": 6886454,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "110_80D691BF0",
+          "usd": 6803638,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134939_80DB7F4C0",
+          "usd": 6145954,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235843_80D5F3410",
+          "usd": 5423500,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "10_80D5E56F0",
+          "usd": 2975951,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134920_80CE821C0",
+          "usd": 2842459,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "135010_80D7984B0",
+          "usd": 2649000,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235580_80CFCD5E0",
+          "usd": 1819021,
+          "n": 3
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134920_80D72A5B0",
+          "usd": 1630792,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "29_80CE8CCE0",
+          "usd": 1326986,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "135104_80D764270",
+          "usd": 1177905,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134939_80CEDCB10",
+          "usd": 1026906,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134939_80CF9C300",
+          "usd": 1019602,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "135034_80D7A8340",
+          "usd": 828110,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "136353_80DAF4D90",
+          "usd": 621544,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "115_80CDEDB70",
+          "usd": 613842,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "135104_80D8C06A0",
+          "usd": 529562,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "135104_80CFD7DD0",
+          "usd": 450269,
+          "n": 3
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134939_80D856E30",
+          "usd": 432638,
+          "n": 3
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134939_80CF24F90",
+          "usd": 426351,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235551_80CF712E0",
+          "usd": 372585,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "136353_80DB50C00",
+          "usd": 330047,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235843_80D7704F0",
+          "usd": 309581,
+          "n": 2
+        },
+        {
+          "src": "70_100428930",
+          "dst": "115_80CF09A60",
+          "usd": 288153,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "110_80CCB5330",
+          "usd": 272920,
+          "n": 6
+        },
+        {
+          "src": "70_100428930",
+          "dst": "134976_80D7A4D90",
+          "usd": 258714,
+          "n": 4
+        },
+        {
+          "src": "70_100428930",
+          "dst": "235874_80D670920",
+          "usd": 255694,
+          "n": 2
+        }
+      ]
+    },
+    "result": {
+      "alert_id": "2022-09-09|70_100428930",
+      "status": "unavailable",
+      "narrative": null,
+      "errors": [
+        "LLM unavailable: ServerError: 503 UNAVAILABLE. {'error': {'code': 503, 'message': 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.', 'status': 'UNAVAILABLE'}}"
+      ],
+      "first_try_errors": [],
+      "attempts": 0,
+      "attempt_log": [],
+      "model": "gemini-3.8-flash",
+      "prompt_version": "narrative_v1",
+      "prompt_hash": "fa610b68235a",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 82.88766720000422
+    }
+  },
+  "low_score_false": {
+    "evidence": {
+      "alert": {
+        "alert_id": "2022-09-09|1124_800C9C7D0",
+        "account_id": "1124_800C9C7D0",
+        "day": "2022-09-09",
+        "score": 11.1,
+        "rules_fired": [
+          "R1_LARGE"
+        ],
+        "reasons": [
+          "Large value: largest transaction 20,165,315 USD"
+        ],
+        "scorecard_version": "v1.0"
+      },
+      "facts": [
+        {
+          "id": "F1",
+          "text": "On 2022-09-09, account 1124_800C9C7D0 received 0 transfers totalling 0 USD and sent 5 transfers totalling 40,781,524 USD (self-transfers excluded).",
+          "values": {
+            "n_in": 0.0,
+            "in_usd": 0.0,
+            "n_out": 5.0,
+            "out_usd": 40781524.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09",
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F2",
+          "text": "Inflows came from 0 distinct accounts at 0 banks; outflows went to 2 distinct accounts at 2 banks.",
+          "values": {
+            "n_senders": 0.0,
+            "n_sender_banks": 0.0,
+            "n_receivers": 2.0,
+            "n_receiver_banks": 2.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09",
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F3",
+          "text": "Over 2022-09-08 and 2022-09-09, there were no inflows; outflows were 40,787,847 USD.",
+          "values": {
+            "in_2d_usd": 0.0,
+            "out_2d_usd": 40787847.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09",
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F4",
+          "text": "Transactions by payment format: Credit Card 1, Cash 1, Cheque 1, Wire 1, ACH 1. 0 involved a currency change; 0 used a high-risk format (Bitcoin).",
+          "values": {
+            "format_Credit_Card": 1.0,
+            "format_Cash": 1.0,
+            "format_Cheque": 1.0,
+            "format_Wire": 1.0,
+            "format_ACH": 1.0,
+            "n_currency_change": 0.0,
+            "n_high_risk_format": 0.0
+          },
+          "query_name": "account_legs",
+          "params": [
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09",
+            "1124_800C9C7D0",
+            "2022-09-08",
+            "2022-09-09"
+          ]
+        },
+        {
+          "id": "F5",
+          "text": "Alerted on 0 of the previous 3 days.",
+          "values": {
+            "prior_alert_days": 0.0,
+            "history_window_days": 3.0
+          },
+          "query_name": "prior_alerts",
+          "params": [
+            "1124_800C9C7D0",
+            "2022-09-06",
+            "2022-09-08"
+          ]
+        },
+        {
+          "id": "F6",
+          "text": "Risk score 11.1/100 (scorecard v1.0), rank 3,770 of 3,771 alerts that day. Rules fired: R1_LARGE.",
+          "values": {
+            "score": 11.1,
+            "score_scale": 100.0,
+            "rank_in_day": 3770.0,
+            "alerts_in_day": 3771.0
+          },
+          "query_name": "alert_row",
+          "params": [
+            "2022-09-09",
+            "2022-09-09|1124_800C9C7D0"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "src": "1124_800C9C7D0",
+          "dst": "28694_80E6EE610",
+          "usd": 40778806,
+          "n": 4
+        },
+        {
+          "src": "1124_800C9C7D0",
+          "dst": "21940_800C9C730",
+          "usd": 9042,
+          "n": 2
+        }
+      ]
+    },
+    "result": {
+      "alert_id": "2022-09-09|1124_800C9C7D0",
+      "status": "unavailable",
+      "narrative": null,
+      "errors": [
+        "LLM unavailable: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g"
+      ],
+      "first_try_errors": [],
+      "attempts": 0,
+      "attempt_log": [],
+      "model": "gemini-3.8-flash",
+      "prompt_version": "narrative_v1",
+      "prompt_hash": "fa610b68235a",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "latency_s": 305.86203349998686
+    }
+  }
+}
