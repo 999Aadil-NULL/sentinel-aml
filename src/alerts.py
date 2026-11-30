@@ -36,10 +36,20 @@ def calibrate(trans: pl.DataFrame, cfg: dict) -> None:
         .sort("day")
     )
     print("CALIBRATION days (alert volumes only, no labels)")
-    print(per_day)
+    print(f"{'day':<12}{'active':>10}{'alerts':>9}{'rate':>8}")
+    for r in per_day.to_dicts():
+        print(f"{r['day']!s:<12}{r['active']:>10,}{r['alerts']:>9,}{r['rate']:>8.2%}")
     print(f"overall alert rate: {(s['n_rules'] > 0).mean():.3%}   target 0.5%-2%")
     for r in cfg["rules"]["enabled"]:
-        print(f"  {r:<12} fires on {s[r].mean():.3%} of active account-days")
+        print(f"  {r:<12} fires on {s[r].mean():.3%} of active account-days ({int(s[r].sum()):,})")
+    # label-free signal quantiles to guide threshold choice
+    qs = [0.9, 0.99, 0.995, 0.999]
+    pass_share = (pl.col("out_48h") / pl.col("in_48h")).alias("pass_share")
+    sig = s.with_columns(pass_share)
+    print("signal quantiles over active account-days: " + " ".join(f"q{q}" for q in qs))
+    for c in ["max_usd", "n_senders", "n_receivers", "in_48h"]:
+        vals = [sig[c].quantile(q) for q in qs]
+        print(f"  {c:<12} " + "  ".join(f"{v:,.0f}" for v in vals))
 
 
 def summarise(alerts: pl.DataFrame, active: pl.DataFrame, trans: pl.DataFrame, patterns, cfg) -> dict:

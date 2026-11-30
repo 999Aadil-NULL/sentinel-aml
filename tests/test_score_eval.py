@@ -119,7 +119,8 @@ def test_pipeline_smoke_on_fixture():
     t = add_usd(t, derive_fx(t)["units_per_usd"])
     cfg = load_config()
     cfg["periods"] = {"calibration": ["2022-09-01", "2022-09-01"], "report": ["2022-09-02", "2022-09-03"]}
-    cfg["rules"] |= {"fanin_min": 4, "fanout_min": 2}
+    # fixture-scale thresholds: independent of the calibrated production values in config.yaml
+    cfg["rules"] |= {"fanin_min": 4, "fanout_min": 2, "passthru_min_in_usd": 5_000, "large_usd": 100_000}
     alerts, active = build_alerts(t, cfg)
     hub = alerts.filter((pl.col("account_id") == "70_FANIN01") & (pl.col("day") == dt.date(2022, 9, 2))).row(
         0, named=True
