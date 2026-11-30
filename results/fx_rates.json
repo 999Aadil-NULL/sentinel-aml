@@ -1,0 +1,115 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T00:15:37",
+    "git_sha": "737e611",
+    "config_sha256": "33d334667c37",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-18"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 100000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 5000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      }
+    }
+  },
+  "units_per_usd": {
+    "US Dollar": 1.0,
+    "Euro": 0.8533999996146164,
+    "Yuan": 6.697600197054139,
+    "Swiss Franc": 0.9150000013681141,
+    "UK Pound": 0.7742000090084927,
+    "Rupee": 73.44400000744251,
+    "Shekel": 3.3770000190347593,
+    "Yen": 105.4000000149797,
+    "Ruble": 77.80400000215896,
+    "Canadian Dollar": 1.3193000000813846,
+    "Bitcoin": 8.421476396304773e-05,
+    "Australian Dollar": 1.4127999999032184,
+    "Mexican Peso": 21.143100124082743,
+    "Saudi Riyal": 3.7511000009021407,
+    "Brazil Real": 5.646500014079448
+  },
+  "source": {
+    "US Dollar": "base",
+    "Euro": "US Dollar->Euro median, n=15838",
+    "Yuan": "Yuan->US Dollar median, n=6675",
+    "Swiss Franc": "US Dollar->Swiss Franc median, n=2507",
+    "UK Pound": "US Dollar->UK Pound median, n=2489",
+    "Rupee": "US Dollar->Rupee median, n=2310",
+    "Shekel": "US Dollar->Shekel median, n=2204",
+    "Yen": "US Dollar->Yen median, n=2027",
+    "Ruble": "US Dollar->Ruble median, n=1934",
+    "Canadian Dollar": "US Dollar->Canadian Dollar median, n=1531",
+    "Bitcoin": "US Dollar->Bitcoin median, n=1496",
+    "Australian Dollar": "US Dollar->Australian Dollar median, n=1391",
+    "Mexican Peso": "US Dollar->Mexican Peso median, n=911",
+    "Saudi Riyal": "US Dollar->Saudi Riyal median, n=838",
+    "Brazil Real": "US Dollar->Brazil Real median, n=757"
+  },
+  "missing": []
+}

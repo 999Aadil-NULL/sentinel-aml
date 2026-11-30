@@ -9,10 +9,12 @@ paths:
   ingest_stats: results/ingest_stats.json
 
 # Calibration days: thresholds + scorecard weights set here from ALERT VOLUMES ONLY (no labels).
-# Report days: every metric is reported here. PROVISIONAL until ingest prints rows per day.
+# Report days: every metric is reported here.
+# Chosen from results/ingest_stats.json rows_per_day: Sep 1-10 have full volume (207k-1.1M rows/day);
+# Sep 11-18 are a sparse tail (<400 rows/day, 30-70% laundering = generator artefact) and are dropped.
 periods:
   calibration: ["2022-09-01", "2022-09-06"]
-  report: ["2022-09-07", "2022-09-18"]
+  report: ["2022-09-07", "2022-09-10"]
 
 # FX: units of currency per 1 USD. If `units_per_usd` is empty, ingest derives the rates from the data
 # (median received/paid on cross-currency txns with USD on one side) and writes them to results/fx_rates.json.

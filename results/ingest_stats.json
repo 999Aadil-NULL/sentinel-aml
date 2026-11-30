@@ -1,0 +1,202 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T00:15:37",
+    "git_sha": "737e611",
+    "config_sha256": "33d334667c37",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-18"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 100000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 5000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      }
+    }
+  },
+  "rows": 5078345,
+  "date_min": "2022-09-01 00:00:00",
+  "date_max": "2022-09-18 16:18:00",
+  "n_accounts": 515088,
+  "laundering_count": 5177,
+  "laundering_rate": 0.0010194266045335635,
+  "rows_per_day": {
+    "2022-09-01": {
+      "rows": 1114921,
+      "laundering": 322
+    },
+    "2022-09-02": {
+      "rows": 754449,
+      "laundering": 408
+    },
+    "2022-09-03": {
+      "rows": 207382,
+      "laundering": 391
+    },
+    "2022-09-04": {
+      "rows": 207430,
+      "laundering": 407
+    },
+    "2022-09-05": {
+      "rows": 482650,
+      "laundering": 471
+    },
+    "2022-09-06": {
+      "rows": 482089,
+      "laundering": 531
+    },
+    "2022-09-07": {
+      "rows": 482751,
+      "laundering": 497
+    },
+    "2022-09-08": {
+      "rows": 482773,
+      "laundering": 539
+    },
+    "2022-09-09": {
+      "rows": 654467,
+      "laundering": 514
+    },
+    "2022-09-10": {
+      "rows": 208325,
+      "laundering": 442
+    },
+    "2022-09-11": {
+      "rows": 396,
+      "laundering": 232
+    },
+    "2022-09-12": {
+      "rows": 281,
+      "laundering": 170
+    },
+    "2022-09-13": {
+      "rows": 184,
+      "laundering": 106
+    },
+    "2022-09-14": {
+      "rows": 121,
+      "laundering": 70
+    },
+    "2022-09-15": {
+      "rows": 46,
+      "laundering": 28
+    },
+    "2022-09-16": {
+      "rows": 46,
+      "laundering": 26
+    },
+    "2022-09-17": {
+      "rows": 23,
+      "laundering": 15
+    },
+    "2022-09-18": {
+      "rows": 11,
+      "laundering": 8
+    }
+  },
+  "payment_formats": {
+    "Cheque": 1864331,
+    "Credit Card": 1323324,
+    "ACH": 600797,
+    "Cash": 490891,
+    "Reinvestment": 481056,
+    "Wire": 171855,
+    "Bitcoin": 146091
+  },
+  "payment_currencies": {
+    "US Dollar": 1895172,
+    "Euro": 1168297,
+    "Swiss Franc": 234860,
+    "Yuan": 213752,
+    "Shekel": 192184,
+    "Rupee": 190202,
+    "UK Pound": 180738,
+    "Yen": 155209,
+    "Ruble": 155178,
+    "Bitcoin": 146066,
+    "Canadian Dollar": 140042,
+    "Australian Dollar": 136769,
+    "Mexican Peso": 110159,
+    "Saudi Riyal": 89014,
+    "Brazil Real": 70703
+  },
+  "amount_usd_null": 0,
+  "patterns": {
+    "attempts": 370,
+    "txns": 3209,
+    "txns_linked": 3209,
+    "attempts_by_type": {
+      "CYCLE": 54,
+      "GATHER-SCATTER": 51,
+      "BIPARTITE": 49,
+      "FAN-OUT": 48,
+      "SCATTER-GATHER": 44,
+      "STACK": 43,
+      "RANDOM": 41,
+      "FAN-IN": 40
+    }
+  }
+}
