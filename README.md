@@ -74,8 +74,23 @@ How these numbers were produced:
 
 ## Screenshots
 
-<!-- TODO: add 2–3 screenshots of the 3 demo alerts to docs/screenshots/ and link them here. -->
-*(To be added.)*
+**The queue on the demo day (2022-09-09), ordered by scorecard.** It shows the rules fired and the top reason; "Demo 2" is marked in the queue.
+
+![Queue](docs/screenshots/01_queue.png)
+
+**Alert detail.** The score, the alert's rank under both orders (this mega-hub is #1 by scorecard but #93 by largest amount), and the reasons behind the score.
+
+![Alert detail](docs/screenshots/02_alert_detail_1.png)
+
+**Demo 1: the evidence facts F1–F6** (fixed, read-only queries) **and the money-flow picture** (blue = in, orange = out).
+
+![Evidence facts](docs/screenshots/02_alert_detail_2.png)
+![Money flow](docs/screenshots/02_alert_detail_3.png)
+
+**Demo 1: the drafted narrative.** Shows the validator status, the model, the "cached" badge, and [F#] citations on every claim.
+
+![Narrative](docs/screenshots/03_narrative.png)
+![Narrative, missing information and next steps](docs/screenshots/03_narrative_1.png)
 
 ## Run it
 
