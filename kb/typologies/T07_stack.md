@@ -5,11 +5,15 @@ aliases:
 - multi-layer transfer
 evidence_requirements:
 - fact: F2
-  value: n_senders
+  value: n_receivers
   op: '>='
   threshold: 2
-- fact: F2
-  value: n_receivers
+- fact: F9
+  value: n_forwarding
+  op: '>='
+  threshold: 2
+- fact: F9
+  value: n_second_hop
   op: '>='
   threshold: 2
 requires_evidence:
@@ -20,7 +24,7 @@ sources:
   url: https://arxiv.org/abs/2306.16424
 - title: FATF (2018), Professional Money Laundering
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
-status: approved  # reviewed 2026-12-02
+status: approved 2026-12-02; F9 requirements added 2026-12-02, pending review
 ---
 
 # T07 Stack (layered bipartite)

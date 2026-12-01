@@ -33,6 +33,11 @@ sources:
 "Many" counterparties = 8, the same as the R3/R4 rule thresholds (set on calibration alert volumes,
 no labels). These are review points: change them here, not in code.
 
-## Not assertable from 1-hop facts (need `two_hop_flow`, V2_PLAN §4)
+## Two-hop evidence (V2_PLAN §4, step 3)
+`two_hop_flow` returns F9: n_receivers_2d, n_forwarding, n_second_hop, onward_usd, onward_pct_of_sent,
+n_converging, n_return (window [day-1, day], same as F3). T04-T08 now have F9 requirements (added
+2026-12-02, pending review); they can be claimed only when the agent ran two_hop_flow.
+
+## Formerly not assertable from 1-hop facts
 T04 scatter-gather, T05 cycle, T06 bipartite, T07 stack, T08 random layering chain.
 T09 structuring needs a just-below-threshold transaction count, which no fact provides yet.
