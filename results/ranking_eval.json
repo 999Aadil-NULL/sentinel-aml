@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generated_at": "2026-12-01T20:08:35",
-    "git_sha": "776cf4b",
-    "config_sha256": "a4b9f4e08e6d",
+    "generated_at": "2026-12-02T00:25:40",
+    "git_sha": "f267d70",
+    "config_sha256": "507123e204fb",
     "config": {
       "dataset": "HI-Small",
       "paths": {
@@ -48,7 +48,7 @@
         ]
       },
       "scorecard": {
-        "version": "v1.0",
+        "version": "v1.1",
         "rule_points": {
           "R5_PASSTHRU": 4,
           "R3_FANIN": 3,
@@ -95,7 +95,7 @@
   "true_alerts": 303,
   "prevalence": 0.032503754559107485,
   "pr_auc": {
-    "scorecard": 0.12610850364301804,
+    "scorecard": 0.12784229201505154,
     "amount": 0.027605096339192097,
     "random": 0.034510121696627274,
     "random_expected": 0.032503754559107485
@@ -103,28 +103,28 @@
   "recall_cut": {
     "scorecard": {
       "1.00": {
-        "k": 9276,
-        "reviewed_share": 0.9950654366015876,
-        "fp_deferred": 46,
-        "fp_deferred_share": 0.0051003437188158335,
-        "alerts_deferred_share": 0.004934563398412358,
-        "analyst_hours_saved_per_1000_alerts": 2.4672816992061786
+        "k": 9319,
+        "reviewed_share": 0.9996781806479297,
+        "fp_deferred": 3,
+        "fp_deferred_share": 0.00033263111209668475,
+        "alerts_deferred_share": 0.00032181935207037116,
+        "analyst_hours_saved_per_1000_alerts": 0.1609096760351856
       },
       "0.95": {
-        "k": 8332,
-        "reviewed_share": 0.8937996138167775,
-        "fp_deferred": 975,
-        "fp_deferred_share": 0.10810511143142255,
-        "alerts_deferred_share": 0.10459128942287063,
-        "analyst_hours_saved_per_1000_alerts": 52.295644711435315
+        "k": 8963,
+        "reviewed_share": 0.9614889508689123,
+        "fp_deferred": 344,
+        "fp_deferred_share": 0.03814170085375319,
+        "alerts_deferred_share": 0.036901952370735895,
+        "analyst_hours_saved_per_1000_alerts": 18.45097618536795
       },
       "0.90": {
-        "k": 6135,
-        "reviewed_share": 0.6581205749839091,
-        "fp_deferred": 3157,
-        "fp_deferred_share": 0.35003880696307793,
-        "alerts_deferred_share": 0.33866123149538724,
-        "analyst_hours_saved_per_1000_alerts": 169.33061574769363
+        "k": 6305,
+        "reviewed_share": 0.6763570049345634,
+        "fp_deferred": 2987,
+        "fp_deferred_share": 0.3311897106109325,
+        "alerts_deferred_share": 0.3204248015447329,
+        "analyst_hours_saved_per_1000_alerts": 160.21240077236646
       }
     },
     "amount": {
@@ -183,12 +183,12 @@
   "precision_at_k_per_day": {
     "k": 100,
     "scorecard": {
-      "mean": 0.19,
+      "mean": 0.18,
       "per_day": {
-        "2022-09-07": 0.18,
+        "2022-09-07": 0.17,
         "2022-09-08": 0.17,
-        "2022-09-09": 0.19,
-        "2022-09-10": 0.22
+        "2022-09-09": 0.18,
+        "2022-09-10": 0.2
       }
     },
     "amount": {

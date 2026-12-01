@@ -4,6 +4,7 @@ citation rendering and the money-flow picture. Kept out of the Streamlit file so
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import re
@@ -58,8 +59,16 @@ def save_cache(cache: dict[str, Any], path: Path = CACHE_PATH) -> None:
     path.write_text(json.dumps(cache, default=str), encoding="utf-8")
 
 
-def cache_key(alert_id: str, prompt_hash: str) -> str:
-    return f"{alert_id}::{prompt_hash}"
+def facts_hash(facts: list[Any]) -> str:
+    """Hash of the fact ids + texts a narrative was drafted from (Fact objects or their dicts)."""
+    items = [(f["id"], f["text"]) if isinstance(f, dict) else (f.id, f.text) for f in facts]
+    return hashlib.sha256(json.dumps(items).encode()).hexdigest()[:12]
+
+
+def cache_key(alert_id: str, prompt_hash: str, facts_h: str) -> str:
+    """A cached narrative is reused only for the same alert, prompt AND facts: if the facts change
+    (e.g. a scorecard change moves the score/rank in F6), the old narrative is not shown."""
+    return f"{alert_id}::{prompt_hash}::{facts_h}"
 
 
 def seed_cache_from_demo(cache: dict[str, Any], path: Path = DEMO_RESULTS) -> dict[str, Any]:
@@ -68,9 +77,10 @@ def seed_cache_from_demo(cache: dict[str, Any], path: Path = DEMO_RESULTS) -> di
         return cache
     demo = json.loads(path.read_text(encoding="utf-8"))
     for role in DEMO_LABELS:
-        res = (demo.get(role) or {}).get("result")
-        if res and res.get("status") in ("passed", "repaired", "blocked"):
-            cache.setdefault(cache_key(res["alert_id"], res["prompt_hash"]), res)
+        entry = demo.get(role) or {}
+        res, facts = entry.get("result"), (entry.get("evidence") or {}).get("facts")
+        if res and facts and res.get("status") in ("passed", "repaired", "blocked"):
+            cache.setdefault(cache_key(res["alert_id"], res["prompt_hash"], facts_hash(facts)), res)
     return cache
 
 

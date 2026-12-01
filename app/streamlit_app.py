@@ -29,6 +29,7 @@ from src.ui_support import (  # noqa: E402
     alert_days,
     cache_key,
     day_queue,
+    facts_hash,
     facts_markdown,
     flow_figure,
     load_cache,
@@ -84,8 +85,9 @@ def audit() -> AuditLog:
 
 # ---------- session state ----------
 days = get_days()
-if "day" not in st.session_state:
-    st.session_state.day = DEMO_DAY if DEMO_DAY in days else days[-1]
+DEFAULT_DAY = DEMO_DAY if DEMO_DAY in days else days[-1]
+if st.session_state.get("day") not in days:  # first run, or a stale/invalid value: open on the demo day
+    st.session_state.day = DEFAULT_DAY
 if "alert_id" not in st.session_state:
     st.session_state.alert_id = None
 
@@ -99,7 +101,12 @@ def go_demo(aid: str) -> None:
 with st.sidebar:
     st.title("SentinelAML")
     st.caption("The scorecard **ranks**; the investigator **decides**. Nothing is auto-closed or auto-filed.")
-    st.selectbox("Day", days, key="day")
+    # Explicit index, no widget key: the picker always shows st.session_state.day (default: demo day).
+    # (A keyed widget can lose its session value and fall back to the first option, 2022-09-01.)
+    picked = st.selectbox("Day", days, index=days.index(st.session_state.day))
+    if picked != st.session_state.day:
+        st.session_state.day, st.session_state.alert_id = picked, None
+        st.rerun()
     order = st.radio("Queue order", list(ORDERS), index=0, horizontal=True,
                      help="Toggle to compare the scorecard with sorting by the largest transaction.")  # fmt: skip
     if DEMO_BY_ID:
@@ -189,7 +196,7 @@ with right:
     st.markdown("### Draft narrative")
     st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
     ph = prompt_hash()
-    key = cache_key(alert_id, ph)
+    key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
     cache = seed_cache_from_demo(load_cache())
     b1, b2 = st.columns([1, 1])
     draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True)

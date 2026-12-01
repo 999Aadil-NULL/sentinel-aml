@@ -19,22 +19,24 @@ How these numbers were produced:
 | Metric | Value | Source |
 |---|---|---|
 | Alerts raised by the rules (report days) | 9,322 (2,330 per day); 96.7% are false positives | `results/alerts_summary.json` |
-| False-positive alerts moved below the last true alert, at **100% recall** of true alerts | 0.5% (amount order 0.2%, random 0.1%) | `results/ranking_eval.json` |
-| … at **95% recall** | 10.8% (amount 3.6%, random 5.0%) | `results/ranking_eval.json` |
-| … at **90% recall** | 35.0% (amount 5.9%, random 10.2%) | `results/ranking_eval.json` |
-| Precision in the top 100 alerts per day: amount order vs scorecard | 0.0375 vs 0.19 | `results/ranking_eval.json` |
-| PR-AUC: random / amount order / scorecard (prevalence 0.0325) | 0.0345 / 0.0276 / 0.1261 | `results/ranking_eval.json` |
+| False-positive alerts moved below the last true alert, at **100% recall** of true alerts | 0.03%: 3 alerts (amount order 0.2%, random 0.1%) | `results/ranking_eval.json` |
+| … at **95% recall** | 3.8% (amount 3.6%, random 5.0%) | `results/ranking_eval.json` |
+| … at **90% recall** | 33.1% (amount 5.9%, random 10.2%) | `results/ranking_eval.json` |
+| Precision in the top 100 alerts per day: amount order vs scorecard | 0.0375 vs 0.18 | `results/ranking_eval.json` |
+| PR-AUC: random / amount order / scorecard (prevalence 0.0325) | 0.0345 / 0.0276 / 0.1278 | `results/ranking_eval.json` |
 | Rule coverage: laundering accounts that got at least one alert | 7.4% (198 of 2,693) | `results/alerts_summary.json` |
-| Estimated analyst-hours saved per 1,000 alerts at 100% / 95% / 90% recall (assumes 30 min per review) | 2.5 / 52.3 / 169.3 | `results/ranking_eval.json` |
+| Estimated analyst-hours saved per 1,000 alerts at 100% / 95% / 90% recall (assumes 30 min per review) | 0.2 / 18.5 / 160.2 | `results/ranking_eval.json` |
 | Narratives (20 alerts, `gemini-3.5-flash-lite`): passed first time / repaired / blocked / LLM unavailable | 17 / 2 / 0 / 1 | `results/narrative_eval.json` |
 | Narratives: first-attempt numeric-error rate / missing-citation rate | 5.3% / 5.3% (1 of 19 each, the same draft) | `results/narrative_eval.json` |
 | Narratives: numeric-error rate in drafts **shown to the investigator** | 0% (0 of 19) | `results/narrative_eval.json` |
 | Narrative latency (median / max) and tokens (mean, input / output) | 2.0 s / 34.7 s; 1,033 / 480 | `results/narrative_eval.json` |
 | Earlier narrative run on the same 20 alerts: passed / repaired / blocked; first-attempt numeric errors | 18 / 1 / 1; 10% | `results/narrative_eval_run1.json` |
 
+**Scorecard v1.1 (2026-12-02).** The cross-currency/high-risk signal no longer counts self-transfers (own account to own account). This makes it match the evidence facts the investigator sees. It was a definitional fix made before seeing its effect, and it cost results at 95% recall (10.8% → 3.8%; v1.0 figures are in git history). Weights and thresholds are unchanged. The narrative-eval runs above were drafted on v1.0 facts; their validator results don't depend on the score.
+
 **How to read the results:**
-- **The scorecard beats both baselines.** Its PR-AUC is 3.7× random. In each day's top 100 alerts it finds 5× as many true alerts as sorting by amount. Sorting by amount is *worse than random* here, because laundering in this data doesn't sit in the largest transactions.
-- **The 100%-recall result is weak.** True alerts appear even at the lowest scores; for example, an R1-only alert scores 11.1. A coarse points scorecard can't separate those, which is the case for a trained model (v2). At 95% and 90% recall, it defers 3× and 5.9× as much false-positive work as sorting by amount.
+- **The scorecard beats both baselines on overall ranking.** Its PR-AUC is 3.7× random. In each day's top 100 alerts it finds 4.8× as many true alerts as sorting by amount. Sorting by amount is *worse than random* here, because laundering in this data doesn't sit in the largest transactions.
+- **The scorecard only helps at 90% recall.** At 90% recall it defers 5.6× as much false-positive work as sorting by amount (33.1% vs 5.9%). At 95% recall it's no better than the baselines (3.8% vs amount 3.6% and random 5.0%). At 100% recall it defers almost nothing, because true alerts appear even at the lowest scores; for example, an R1-only alert scores 11.1. A coarse points scorecard can't separate those, which is the case for a trained model (v2).
 - **The rules limit everything.** They raise only 7.4% of laundering accounts, and the scorecard can only rank what the rules raise.
 - **The validator does its job.**
   - **First-attempt failures:** one draft cited no facts at all, and another ran over the 120-word limit. Both passed after one repair.
@@ -82,7 +84,7 @@ How these numbers were produced:
 
    ![Queue](docs/screenshots/02_queue.png)
 
-3. **Demo 1 detail.** The risk score, the alert's rank under both orders (#20 by scorecard vs #2,228 by largest amount), and the reasons behind the score.
+3. **Demo 1 detail.** The risk score, the alert's rank under both orders (#28 by scorecard vs #2,228 by largest amount), and the reasons behind the score.
 
    ![Demo 1 detail](docs/screenshots/03_alert_detail.png)
 
@@ -120,7 +122,7 @@ The app opens on the demo day with three demo alerts one click away. Their narra
 ## Limitations
 
 - **The data is synthetic.** IBM AMLworld HI-Small is a simulated world, so no customer data is involved. Real typologies and false-positive drivers will differ.
-- **The weights are hand-set.** The scorecard weights come from domain reasoning, not fitting. They're explainable, but coarse, which is why the 100%-recall result is weak.
+- **The weights are hand-set.** The scorecard weights come from domain reasoning, not fitting. They're explainable, but coarse, which is why the 100% and 95% recall results are weak.
 - **The rules limit coverage.** They raise only 7.4% of laundering accounts on the report days; most laundering touches a few modest transactions that no rule raises. The thresholds were calibrated on alert volume, not tuned on labels.
 - **FX rates are approximate.** They're derived from the data's own cross-currency transactions; `results/fx_rates.json` has the rates.
 - **The labels are coarse.** An alert counts as true if the account touched any laundering transaction within ±1 day, so some large hubs count as "true" because of one transaction.

@@ -42,7 +42,7 @@ rules:
 # Scorecard (ARCHITECTURE §5). Set from domain reasoning BEFORE looking at labels.
 # Log any change made after seeing report-day results in docs/PROGRESS.md and the README.
 scorecard:
-  version: v1.0
+  version: v1.1   # v1.1 (2026-12-02): cross-currency/high-risk signal excludes self-transfers (as F4)
   rule_points: {R5_PASSTHRU: 4, R3_FANIN: 3, R4_FANOUT: 3, R1_LARGE: 2}
   multi_rule_min: 2
   multi_rule_points: 2

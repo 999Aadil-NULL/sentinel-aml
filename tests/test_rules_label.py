@@ -139,3 +139,20 @@ def test_disabled_rule_never_fires():
     r = R | {"enabled": ["R3_FANIN"]}
     alerts, _ = generate_alerts(frame([tx("A", "B", 1_000_000)]), r)
     assert alerts.height == 0  # R1 would fire, but it is disabled
+
+
+def test_xccy_signal_excludes_self_transfers():
+    """Regression: 2022-09-01|20_802F6B510 showed '2 cross-currency ... transactions' in its score reasons
+    while F4 (self-transfers excluded) said 0. The scorecard signal must exclude self-transfers too."""
+    from src.rules import account_day_stats
+
+    rows = [
+        tx("A", "A", 500, pc="US Dollar", rc="Australian Dollar"),  # self, cross-currency
+        tx("A", "A", 500, fmt="Bitcoin"),  # self, high-risk format
+        tx("A", "B", 500),  # external, plain
+    ]
+    st = account_day_stats(frame(rows), R).collect().filter(pl.col("account_id") == "A")
+    assert st["n_xccy_or_high_risk"].to_list() == [0]
+    rows.append(tx("C", "A", 500, pc="Euro", rc="US Dollar"))  # external, cross-currency
+    st = account_day_stats(frame(rows), R).collect().filter(pl.col("account_id") == "A")
+    assert st["n_xccy_or_high_risk"].to_list() == [1]

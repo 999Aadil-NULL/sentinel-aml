@@ -7,6 +7,7 @@ import pytest
 
 from src.ui_support import (
     cache_key,
+    facts_hash,
     facts_markdown,
     flow_figure,
     load_cache,
@@ -32,10 +33,20 @@ def test_cache_roundtrip_and_demo_seed(tmp_path):
     assert load_cache(p)["a::h"]["status"] == "passed"
     demo = tmp_path / "demo.json"
     res = {"alert_id": "2022-09-09|1_X", "prompt_hash": "h1", "status": "passed", "model": "m"}
-    demo.write_text(json.dumps({"high_score_true": {"result": res},
-                                "low_score_false": {"result": res | {"status": "unavailable"}}}))  # fmt: skip
+    facts = [{"id": "F6", "text": "Risk score 66.7/100, rank 20 of 3,771"}]
+    ev = {"facts": facts}
+    demo.write_text(json.dumps({"high_score_true": {"result": res, "evidence": ev},
+                                "low_score_false": {"result": res | {"status": "unavailable"}, "evidence": ev}}))  # fmt: skip
     c = seed_cache_from_demo({}, demo)
-    assert list(c) == [cache_key("2022-09-09|1_X", "h1")]  # unavailable results are not cached
+    assert list(c) == [cache_key("2022-09-09|1_X", "h1", facts_hash(facts))]  # unavailable results not cached
+
+
+def test_cache_key_changes_when_facts_change():
+    """Regression: a scorecard change moved Demo 1's score/rank (F6); the old cached narrative cited the
+    old numbers. The cache key includes the facts, so a stale narrative is never shown."""
+    old = [{"id": "F6", "text": "Risk score 66.7/100, rank 20 of 3,771"}]
+    new = [{"id": "F6", "text": "Risk score 61.1/100, rank 54 of 3,771"}]
+    assert cache_key("a", "h", facts_hash(old)) != cache_key("a", "h", facts_hash(new))
 
 
 def test_flow_figure_builds():
@@ -82,3 +93,19 @@ def test_app_smoke_opens_on_demo_day():
     md = " ".join(m.value for m in at.markdown)
     assert "cached" in md and "model:" in md and "Passed validation" in md
     assert ":blue-background[F" in md  # citations rendered
+
+
+@pytest.mark.skipif(not (ROOT / "data/evidence.duckdb").exists(), reason="evidence DB not built")
+def test_app_day_picker_switches_and_demo_button_returns_to_demo_day():
+    from streamlit.testing.v1 import AppTest
+
+    from src.common import load_config
+
+    demo_day = load_config()["demo"]["day"]
+    at = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60).run()
+    assert at.selectbox[0].value == demo_day  # default is the demo day, not the first day (2022-09-01)
+    at.selectbox[0].select("2022-09-01").run()
+    assert not at.exception, at.exception
+    assert at.selectbox[0].value == "2022-09-01" and "2022-09-01" in at.subheader[0].value
+    next(b for b in at.button if "Demo 1" in b.label).click().run()
+    assert at.selectbox[0].value == demo_day and demo_day in at.subheader[0].value

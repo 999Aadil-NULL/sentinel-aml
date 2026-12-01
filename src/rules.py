@@ -46,7 +46,9 @@ def account_day_stats(trans: pl.DataFrame | pl.LazyFrame, r: dict[str, Any]) -> 
         pl.col("counterparty").filter(is_in & ext).n_unique().alias("n_senders"),
         pl.col("counterparty").filter(is_out & ext).n_unique().alias("n_receivers"),
         pl.col("counterparty").filter(ext).n_unique().alias("n_counterparties"),
-        risky.sum().alias("n_xccy_or_high_risk"),
+        # self-transfers excluded, as in the evidence facts (F4): an own-account currency switch is not
+        # a counterparty risk signal, and the score reason must agree with what the investigator sees
+        (risky & ext).sum().alias("n_xccy_or_high_risk"),
         (risky & (pl.col("amount_usd") >= r["xccy_min_usd"])).sum().alias("n_xccy_risky"),
     )
 

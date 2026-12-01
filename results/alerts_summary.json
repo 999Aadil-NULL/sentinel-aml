@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generated_at": "2026-12-01T20:08:30",
-    "git_sha": "776cf4b",
-    "config_sha256": "a4b9f4e08e6d",
+    "generated_at": "2026-12-02T00:25:36",
+    "git_sha": "f267d70",
+    "config_sha256": "507123e204fb",
     "config": {
       "dataset": "HI-Small",
       "paths": {
@@ -48,7 +48,7 @@
         ]
       },
       "scorecard": {
-        "version": "v1.0",
+        "version": "v1.1",
         "rule_points": {
           "R5_PASSTHRU": 4,
           "R3_FANIN": 3,
