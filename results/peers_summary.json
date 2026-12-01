@@ -1,0 +1,556 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T01:20:52",
+    "git_sha": "31173ee",
+    "config_sha256": "5975b1ea644a",
+    "config": {
+      "mode": "v1",
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.1",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      },
+      "peers": {
+        "sample_size": 100000,
+        "seed": 42,
+        "k_grid": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          16
+        ],
+        "window_days": 7,
+        "min_active_days": 2,
+        "ratio_cap": 10,
+        "points": {
+          "p99": 3,
+          "p95": 2,
+          "p90": 1
+        }
+      }
+    }
+  },
+  "labels_used": false,
+  "fit": {
+    "accounts_calibration": 512907,
+    "accounts_with_history": 303787,
+    "sample": 100000,
+    "seed": 42,
+    "features": [
+      "n_in",
+      "n_out",
+      "usd_in",
+      "usd_out",
+      "senders",
+      "receivers",
+      "out_in_ratio",
+      "share_ACH",
+      "share_Bitcoin",
+      "share_Cash",
+      "share_Cheque",
+      "share_Credit_Card",
+      "share_Reinvestment",
+      "share_Wire",
+      "xccy_share",
+      "active_frac"
+    ],
+    "bic": {
+      "4": -2096121.9422057816,
+      "6": -2220827.8973743496,
+      "8": -2851471.339281306,
+      "10": -3096370.709572488,
+      "12": -3217897.156672316,
+      "16": -3487487.3016673764
+    },
+    "k_chosen": 16
+  },
+  "groups": [
+    {
+      "group": "P0",
+      "name": "mid-volume net receivers, mixed formats \u00b7 low USD sent",
+      "accounts": 56284,
+      "share_pct": 18.53,
+      "reference_account_days": 229723,
+      "centroid": {
+        "n_in": 1.193,
+        "n_out": -0.0,
+        "usd_in": 9.034,
+        "usd_out": -0.0,
+        "senders": 0.818,
+        "receivers": -0.0,
+        "out_in_ratio": -0.0,
+        "share_ACH": 0.078,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.027,
+        "share_Cheque": 0.452,
+        "share_Credit_Card": 0.302,
+        "share_Reinvestment": 0.113,
+        "share_Wire": 0.029,
+        "xccy_share": 0.0,
+        "active_frac": 0.796
+      }
+    },
+    {
+      "group": "P1",
+      "name": "mid-volume balanced, mixed formats \u00b7 high outgoing transfers",
+      "accounts": 33425,
+      "share_pct": 11.0,
+      "reference_account_days": 163824,
+      "centroid": {
+        "n_in": 1.254,
+        "n_out": 1.49,
+        "usd_in": 9.235,
+        "usd_out": 9.445,
+        "senders": 0.811,
+        "receivers": 0.956,
+        "out_in_ratio": 3.058,
+        "share_ACH": 0.1,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.107,
+        "share_Cheque": 0.433,
+        "share_Credit_Card": 0.286,
+        "share_Reinvestment": 0.036,
+        "share_Wire": 0.039,
+        "xccy_share": 0.0,
+        "active_frac": 0.938
+      }
+    },
+    {
+      "group": "P2",
+      "name": "mid-volume balanced, mixed formats \u00b7 high ACH share",
+      "accounts": 10172,
+      "share_pct": 3.35,
+      "reference_account_days": 30108,
+      "centroid": {
+        "n_in": 1.243,
+        "n_out": 0.282,
+        "usd_in": 8.804,
+        "usd_out": 6.337,
+        "senders": 0.962,
+        "receivers": 0.282,
+        "out_in_ratio": 1.065,
+        "share_ACH": 0.312,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.342,
+        "share_Credit_Card": 0.237,
+        "share_Reinvestment": 0.109,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.7
+      }
+    },
+    {
+      "group": "P3",
+      "name": "low-volume net senders, Reinvestment-led \u00b7 high Reinvestment share",
+      "accounts": 16235,
+      "share_pct": 5.34,
+      "reference_account_days": 10062,
+      "centroid": {
+        "n_in": -0.0,
+        "n_out": 0.456,
+        "usd_in": -0.0,
+        "usd_out": 7.326,
+        "senders": -0.0,
+        "receivers": 0.456,
+        "out_in_ratio": 6.027,
+        "share_ACH": 0.492,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": -0.0,
+        "share_Credit_Card": -0.0,
+        "share_Reinvestment": 0.508,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.35
+      }
+    },
+    {
+      "group": "P4",
+      "name": "mid-volume net senders, Credit Card-led \u00b7 low distinct senders",
+      "accounts": 13776,
+      "share_pct": 4.53,
+      "reference_account_days": 26103,
+      "centroid": {
+        "n_in": 0.154,
+        "n_out": 1.134,
+        "usd_in": 9.228,
+        "usd_out": 7.426,
+        "senders": 0.154,
+        "receivers": 1.024,
+        "out_in_ratio": 10.0,
+        "share_ACH": 0.047,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.277,
+        "share_Credit_Card": 0.676,
+        "share_Reinvestment": 0.0,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 1.0
+      }
+    },
+    {
+      "group": "P5",
+      "name": "low-volume balanced, mixed formats \u00b7 high Cash share",
+      "accounts": 9752,
+      "share_pct": 3.21,
+      "reference_account_days": 24417,
+      "centroid": {
+        "n_in": 0.562,
+        "n_out": 0.604,
+        "usd_in": 5.995,
+        "usd_out": 7.513,
+        "senders": 0.43,
+        "receivers": 0.399,
+        "out_in_ratio": 3.758,
+        "share_ACH": 0.191,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.226,
+        "share_Cheque": 0.172,
+        "share_Credit_Card": 0.131,
+        "share_Reinvestment": 0.242,
+        "share_Wire": 0.039,
+        "xccy_share": 0.0,
+        "active_frac": 0.451
+      }
+    },
+    {
+      "group": "P6",
+      "name": "mid-volume net senders, mixed formats \u00b7 high outflow/inflow ratio",
+      "accounts": 31423,
+      "share_pct": 10.34,
+      "reference_account_days": 137683,
+      "centroid": {
+        "n_in": 0.783,
+        "n_out": 1.615,
+        "usd_in": 6.594,
+        "usd_out": 10.876,
+        "senders": 0.515,
+        "receivers": 1.033,
+        "out_in_ratio": 9.999,
+        "share_ACH": 0.114,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.145,
+        "share_Cheque": 0.406,
+        "share_Credit_Card": 0.242,
+        "share_Reinvestment": 0.043,
+        "share_Wire": 0.049,
+        "xccy_share": 0.0,
+        "active_frac": 0.883
+      }
+    },
+    {
+      "group": "P7",
+      "name": "mid-volume balanced, mixed formats \u00b7 low Cheque share",
+      "accounts": 759,
+      "share_pct": 0.25,
+      "reference_account_days": 2968,
+      "centroid": {
+        "n_in": 1.049,
+        "n_out": 0.731,
+        "usd_in": 7.119,
+        "usd_out": 4.855,
+        "senders": 0.904,
+        "receivers": 0.512,
+        "out_in_ratio": 4.378,
+        "share_ACH": 0.345,
+        "share_Bitcoin": 0.106,
+        "share_Cash": 0.038,
+        "share_Cheque": 0.112,
+        "share_Credit_Card": 0.144,
+        "share_Reinvestment": 0.054,
+        "share_Wire": 0.201,
+        "xccy_share": 0.167,
+        "active_frac": 0.77
+      }
+    },
+    {
+      "group": "P8",
+      "name": "mid-volume net receivers, mixed formats \u00b7 high Cash share, low USD sent",
+      "accounts": 20832,
+      "share_pct": 6.86,
+      "reference_account_days": 88544,
+      "centroid": {
+        "n_in": 1.488,
+        "n_out": -0.0,
+        "usd_in": 9.71,
+        "usd_out": -0.0,
+        "senders": 0.873,
+        "receivers": -0.0,
+        "out_in_ratio": -0.0,
+        "share_ACH": 0.074,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.293,
+        "share_Cheque": 0.344,
+        "share_Credit_Card": 0.184,
+        "share_Reinvestment": 0.071,
+        "share_Wire": 0.034,
+        "xccy_share": 0.0,
+        "active_frac": 0.825
+      }
+    },
+    {
+      "group": "P9",
+      "name": "low-volume net receivers, mixed formats \u00b7 high Reinvestment share",
+      "accounts": 16461,
+      "share_pct": 5.42,
+      "reference_account_days": 581,
+      "centroid": {
+        "n_in": 0.574,
+        "n_out": 0.031,
+        "usd_in": 6.267,
+        "usd_out": 0.745,
+        "senders": 0.515,
+        "receivers": 0.031,
+        "out_in_ratio": 0.0,
+        "share_ACH": 0.089,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.379,
+        "share_Credit_Card": 0.084,
+        "share_Reinvestment": 0.448,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.351
+      }
+    },
+    {
+      "group": "P10",
+      "name": "low-volume net senders, Cheque-led \u00b7 high Cheque share",
+      "accounts": 3749,
+      "share_pct": 1.23,
+      "reference_account_days": 5948,
+      "centroid": {
+        "n_in": 0.0,
+        "n_out": 0.693,
+        "usd_in": 0.0,
+        "usd_out": 6.048,
+        "senders": 0.0,
+        "receivers": 0.693,
+        "out_in_ratio": 10.0,
+        "share_ACH": 0.0,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.966,
+        "share_Credit_Card": 0.0,
+        "share_Reinvestment": 0.034,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.418
+      }
+    },
+    {
+      "group": "P11",
+      "name": "low-volume net senders, mixed formats \u00b7 low USD received",
+      "accounts": 5198,
+      "share_pct": 1.71,
+      "reference_account_days": 14569,
+      "centroid": {
+        "n_in": 0.0,
+        "n_out": 0.918,
+        "usd_in": -0.0,
+        "usd_out": 6.635,
+        "senders": -0.0,
+        "receivers": 0.704,
+        "out_in_ratio": 10.0,
+        "share_ACH": 0.009,
+        "share_Bitcoin": 0.106,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.414,
+        "share_Credit_Card": 0.414,
+        "share_Reinvestment": 0.056,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.629
+      }
+    },
+    {
+      "group": "P12",
+      "name": "mid-volume net receivers, mixed formats \u00b7 high Cash share, high USD received",
+      "accounts": 36341,
+      "share_pct": 11.96,
+      "reference_account_days": 143458,
+      "centroid": {
+        "n_in": 1.346,
+        "n_out": 0.765,
+        "usd_in": 10.092,
+        "usd_out": 8.31,
+        "senders": 0.852,
+        "receivers": 0.455,
+        "out_in_ratio": 0.046,
+        "share_ACH": 0.101,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.122,
+        "share_Cheque": 0.411,
+        "share_Credit_Card": 0.267,
+        "share_Reinvestment": 0.056,
+        "share_Wire": 0.042,
+        "xccy_share": 0.0,
+        "active_frac": 0.873
+      }
+    },
+    {
+      "group": "P13",
+      "name": "low-volume balanced, mixed formats \u00b7 high Reinvestment share",
+      "accounts": 17519,
+      "share_pct": 5.77,
+      "reference_account_days": 4514,
+      "centroid": {
+        "n_in": 0.456,
+        "n_out": 0.08,
+        "usd_in": 4.916,
+        "usd_out": 1.614,
+        "senders": 0.456,
+        "receivers": 0.08,
+        "out_in_ratio": 0.538,
+        "share_ACH": 0.28,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.0,
+        "share_Credit_Card": 0.246,
+        "share_Reinvestment": 0.474,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.362
+      }
+    },
+    {
+      "group": "P14",
+      "name": "low-volume net senders, mixed formats \u00b7 low distinct senders",
+      "accounts": 23733,
+      "share_pct": 7.81,
+      "reference_account_days": 109385,
+      "centroid": {
+        "n_in": 0.298,
+        "n_out": 0.708,
+        "usd_in": 3.643,
+        "usd_out": 8.135,
+        "senders": 0.298,
+        "receivers": 0.563,
+        "out_in_ratio": 6.541,
+        "share_ACH": 0.295,
+        "share_Bitcoin": 0.0,
+        "share_Cash": 0.0,
+        "share_Cheque": 0.374,
+        "share_Credit_Card": 0.143,
+        "share_Reinvestment": 0.187,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.551
+      }
+    },
+    {
+      "group": "P15",
+      "name": "mid-volume balanced, Bitcoin-led \u00b7 low Cheque share",
+      "accounts": 8128,
+      "share_pct": 2.68,
+      "reference_account_days": 29617,
+      "centroid": {
+        "n_in": 0.876,
+        "n_out": 0.596,
+        "usd_in": 7.449,
+        "usd_out": 5.149,
+        "senders": 0.605,
+        "receivers": 0.406,
+        "out_in_ratio": 3.062,
+        "share_ACH": 0.0,
+        "share_Bitcoin": 1.0,
+        "share_Cash": 0.0,
+        "share_Cheque": -0.0,
+        "share_Credit_Card": -0.0,
+        "share_Reinvestment": -0.0,
+        "share_Wire": 0.0,
+        "xccy_share": 0.0,
+        "active_frac": 0.774
+      }
+    }
+  ],
+  "reference_account_days": 1021504,
+  "alerts": {
+    "scored": 21184,
+    "insufficient_history": 7542,
+    "peer_points_counts": {
+      "0": 22224,
+      "1": 2678,
+      "2": 2441,
+      "3": 1383
+    }
+  }
+}

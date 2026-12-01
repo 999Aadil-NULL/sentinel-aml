@@ -1,3 +1,4 @@
+mode: v1          # v1 | v2 (docs/V2_PLAN.md). v1 = the v1.1 pipeline, unchanged; v2 adds peer groups, typology RAG, agents
 dataset: HI-Small   # file prefix in data/raw (HI-Small_Trans.csv, HI-Small_Patterns.txt, HI-Small_accounts.csv)
 
 paths:
@@ -69,3 +70,14 @@ demo:
     high_score_true: 2022-09-09|1_8001275E0
     high_score_false: 2022-09-09|70_100428930
     low_score_false: 2022-09-09|1124_800C9C7D0
+
+# v2 step 1 (docs/V2_PLAN.md §2): GMM peer groups. Fitted on CALIBRATION days, no labels.
+# Peer-point thresholds fixed here BEFORE any label is read (committed before the first evaluation).
+peers:
+  sample_size: 100000        # accounts sampled for the fit
+  seed: 42
+  k_grid: [4, 6, 8, 10, 12, 16]   # K chosen by lowest BIC
+  window_days: 7             # scoring vector: the alert day + previous 6 days (no future data)
+  min_active_days: 2         # fewer active days -> group "insufficient_history" (no peer score)
+  ratio_cap: 10              # outflow/inflow ratio cap
+  points: {p99: 3, p95: 2, p90: 1}   # scorecard+peer: misalignment percentile >= 99/95/90 -> +3/+2/+1

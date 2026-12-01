@@ -28,7 +28,15 @@ def _sql_path(p: Path) -> str:
     return str(Path(p).resolve()).replace("\\", "/").replace("'", "''")
 
 
-def build_db(db_path: Path, trans_parquet: Path, alerts_parquet: Path) -> Path:
+PEER_COLS = (  # v2: peer-group scores (label-free), from python -m src.peers
+    "alert_id, peer_group, peer_name, group_share_pct, misalignment_pct, "
+    "dev1_feature, dev1_z, dev2_feature, dev2_z, dev3_feature, dev3_z"
+)
+
+
+def build_db(
+    db_path: Path, trans_parquet: Path, alerts_parquet: Path, peers_parquet: Path | None = None
+) -> Path:
     db_path = Path(db_path)
     db_path.parent.mkdir(parents=True, exist_ok=True)
     if db_path.exists():
@@ -43,6 +51,10 @@ def build_db(db_path: Path, trans_parquet: Path, alerts_parquet: Path) -> Path:
         con.execute(
             f"CREATE TABLE alerts AS SELECT {ALERT_COLS} FROM read_parquet('{_sql_path(alerts_parquet)}')"
         )
+        if peers_parquet is not None and Path(peers_parquet).exists():
+            con.execute(
+                f"CREATE TABLE peers AS SELECT {PEER_COLS} FROM read_parquet('{_sql_path(peers_parquet)}')"
+            )
     finally:
         con.close()
     return db_path
@@ -59,5 +71,6 @@ def default_db_path() -> Path:
 
 if __name__ == "__main__":
     cfg = load_config()
-    p = build_db(default_db_path(), ROOT / cfg["paths"]["trans"], ROOT / cfg["paths"]["alerts"])
+    p = build_db(default_db_path(), ROOT / cfg["paths"]["trans"], ROOT / cfg["paths"]["alerts"],
+                 ROOT / "data/peers_alerts.parquet")  # peers table only if src.peers has been run
     print(f"built {p}")

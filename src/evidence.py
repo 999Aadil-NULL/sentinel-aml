@@ -34,6 +34,10 @@ QUERIES: dict[str, str] = {
         SELECT count(*) AS n, count(*) FILTER (WHERE payment_currency <> receiving_currency) AS n_ccy,
                count(*) FILTER (WHERE payment_format = 'Bitcoin') AS n_hr
         FROM trans WHERE src = ? AND dst = src AND day = ?""",
+    "peer_profile": """
+        SELECT peer_group, peer_name, group_share_pct, misalignment_pct,
+               dev1_feature, dev1_z, dev2_feature, dev2_z, dev3_feature, dev3_z
+        FROM peers WHERE alert_id = ?""",
     "prior_alerts": """
         SELECT day, rules_fired FROM alerts
         WHERE account_id = ? AND day BETWEEN ? AND ? ORDER BY day""",
@@ -67,7 +71,38 @@ def _usd(x: float) -> str:
     return f"{x:,.0f}"
 
 
-def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
+def peer_fact(con: duckdb.DuckDBPyConnection, alert_id: str) -> Fact:
+    """F7 (v2): the alert's GMM peer group and how unusual today is for that group. Label-free."""
+    from src.peers import LABELS  # local import: v1 paths never load the peer model code
+
+    cfg_peer = {"window_days": 7, "min_active_days": 2}
+    try:
+        rows = _q(con, "peer_profile", [alert_id])
+    except duckdb.CatalogException:  # evidence DB built without the peers table
+        rows = []
+    r = rows[0] if rows else None
+    if r is None or r["peer_group"] is None or r["peer_group"] < 0 or r["misalignment_pct"] is None:
+        return Fact(
+            id="F7", query_name="peer_profile", params=[alert_id], values=dict(cfg_peer),
+            text=(f"Peer profile: insufficient history (fewer than {cfg_peer['min_active_days']} active days "
+                  f"in the {cfg_peer['window_days']}-day window), so there is no peer comparison."),
+        )  # fmt: skip
+    pct = round(float(r["misalignment_pct"]), 1)
+    devs, v7 = [], {"group_share_pct": float(r["group_share_pct"]), "misalignment_pct": pct}
+    for j in (1, 2, 3):
+        z = round(float(r[f"dev{j}_z"]), 1)
+        devs.append(f"{LABELS.get(r[f'dev{j}_feature'], r[f'dev{j}_feature'])} z={z:+.1f}")
+        v7 |= {f"dev{j}_z": z, f"dev{j}_abs_z": abs(z)}  # the validator reads "z=-3.2" as 3.2
+    return Fact(
+        id="F7", query_name="peer_profile", params=[alert_id], values=v7,
+        text=(f"Peer group P{r['peer_group']} '{r['peer_name']}' ({r['group_share_pct']}% of accounts). "
+              f"Today's activity is at misalignment percentile {pct} for this group "
+              f"(vs calibration-day accounts in the same group). Largest deviations: {', '.join(devs)}."),
+    )  # fmt: skip
+
+
+def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str, include_peer: bool = False) -> Evidence:
+    """F1-F6 (v1). include_peer=True (config mode v2) adds F7, the peer-group fact."""
     day_s, account = alert_id.split("|", 1)
     day = dt.date.fromisoformat(day_s)
     rows = _q(con, "alert_row", [day, alert_id])
@@ -194,4 +229,6 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
         for k in ("alert_id", "account_id", "day", "score", "rules_fired", "reasons", "scorecard_version")
     }
     alert["day"] = str(alert["day"])
+    if include_peer:
+        facts.append(peer_fact(con, alert_id))
     return Evidence(alert=alert, facts=facts, edges=edges)

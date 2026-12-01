@@ -1,0 +1,374 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T01:25:47",
+    "git_sha": "31173ee",
+    "config_sha256": "5975b1ea644a",
+    "config": {
+      "mode": "v1",
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.1",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      },
+      "peers": {
+        "sample_size": 100000,
+        "seed": 42,
+        "k_grid": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          16
+        ],
+        "window_days": 7,
+        "min_active_days": 2,
+        "ratio_cap": 10,
+        "points": {
+          "p99": 3,
+          "p95": 2,
+          "p90": 1
+        }
+      }
+    }
+  },
+  "report_days": [
+    "2022-09-07",
+    "2022-09-08",
+    "2022-09-09",
+    "2022-09-10"
+  ],
+  "alerts": 9322,
+  "true_alerts": 303,
+  "prevalence": 0.032503754559107485,
+  "peer_scored_alerts": 8761,
+  "pr_auc": {
+    "amount": 0.027605096339192097,
+    "v1.1": 0.12784229201505154,
+    "peer_only": 0.17069022402090614,
+    "scorecard+peer": 0.1915406260612037,
+    "random": 0.034510121696627274
+  },
+  "recall_cut": {
+    "random": {
+      "1.00": {
+        "k": 9312,
+        "reviewed_share": 0.9989272688264321,
+        "fp_deferred": 10,
+        "fp_deferred_share": 0.001108770373655616,
+        "alerts_deferred_share": 0.001072731173567904,
+        "analyst_hours_saved_per_1000_alerts": 0.536365586783952
+      },
+      "0.95": {
+        "k": 8852,
+        "reviewed_share": 0.9495816348423085,
+        "fp_deferred": 455,
+        "fp_deferred_share": 0.05044905200133053,
+        "alerts_deferred_share": 0.04880926839733963,
+        "analyst_hours_saved_per_1000_alerts": 24.404634198669815
+      },
+      "0.90": {
+        "k": 8376,
+        "reviewed_share": 0.8985196309804763,
+        "fp_deferred": 916,
+        "fp_deferred_share": 0.10156336622685441,
+        "alerts_deferred_share": 0.09826217549881999,
+        "analyst_hours_saved_per_1000_alerts": 49.13108774941
+      }
+    },
+    "amount": {
+      "1.00": {
+        "k": 9307,
+        "reviewed_share": 0.9983909032396482,
+        "fp_deferred": 15,
+        "fp_deferred_share": 0.001663155560483424,
+        "alerts_deferred_share": 0.0016090967603518559,
+        "analyst_hours_saved_per_1000_alerts": 0.8045483801759279
+      },
+      "0.95": {
+        "k": 8983,
+        "reviewed_share": 0.963634413216048,
+        "fp_deferred": 324,
+        "fp_deferred_share": 0.035924160106441956,
+        "alerts_deferred_share": 0.03475649002360009,
+        "analyst_hours_saved_per_1000_alerts": 17.378245011800043
+      },
+      "0.90": {
+        "k": 8759,
+        "reviewed_share": 0.939605234928127,
+        "fp_deferred": 533,
+        "fp_deferred_share": 0.05909746091584433,
+        "alerts_deferred_share": 0.05717657155116928,
+        "analyst_hours_saved_per_1000_alerts": 28.58828577558464
+      }
+    },
+    "v1.1": {
+      "1.00": {
+        "k": 9319,
+        "reviewed_share": 0.9996781806479297,
+        "fp_deferred": 3,
+        "fp_deferred_share": 0.00033263111209668475,
+        "alerts_deferred_share": 0.00032181935207037116,
+        "analyst_hours_saved_per_1000_alerts": 0.1609096760351856
+      },
+      "0.95": {
+        "k": 8963,
+        "reviewed_share": 0.9614889508689123,
+        "fp_deferred": 344,
+        "fp_deferred_share": 0.03814170085375319,
+        "alerts_deferred_share": 0.036901952370735895,
+        "analyst_hours_saved_per_1000_alerts": 18.45097618536795
+      },
+      "0.90": {
+        "k": 6305,
+        "reviewed_share": 0.6763570049345634,
+        "fp_deferred": 2987,
+        "fp_deferred_share": 0.3311897106109325,
+        "alerts_deferred_share": 0.3204248015447329,
+        "analyst_hours_saved_per_1000_alerts": 160.21240077236646
+      }
+    },
+    "peer_only": {
+      "1.00": {
+        "k": 9319,
+        "reviewed_share": 0.9996781806479297,
+        "fp_deferred": 3,
+        "fp_deferred_share": 0.00033263111209668475,
+        "alerts_deferred_share": 0.00032181935207037116,
+        "analyst_hours_saved_per_1000_alerts": 0.1609096760351856
+      },
+      "0.95": {
+        "k": 9122,
+        "reviewed_share": 0.9785453765286419,
+        "fp_deferred": 185,
+        "fp_deferred_share": 0.020512251912628895,
+        "alerts_deferred_share": 0.01984552671100622,
+        "analyst_hours_saved_per_1000_alerts": 9.922763355503111
+      },
+      "0.90": {
+        "k": 8952,
+        "reviewed_share": 0.9603089465779876,
+        "fp_deferred": 340,
+        "fp_deferred_share": 0.03769819270429094,
+        "alerts_deferred_share": 0.03647285990130873,
+        "analyst_hours_saved_per_1000_alerts": 18.236429950654365
+      }
+    },
+    "scorecard+peer": {
+      "1.00": {
+        "k": 9319,
+        "reviewed_share": 0.9996781806479297,
+        "fp_deferred": 3,
+        "fp_deferred_share": 0.00033263111209668475,
+        "alerts_deferred_share": 0.00032181935207037116,
+        "analyst_hours_saved_per_1000_alerts": 0.1609096760351856
+      },
+      "0.95": {
+        "k": 8601,
+        "reviewed_share": 0.9226560823857541,
+        "fp_deferred": 706,
+        "fp_deferred_share": 0.07827918838008649,
+        "alerts_deferred_share": 0.07573482085389402,
+        "analyst_hours_saved_per_1000_alerts": 37.86741042694701
+      },
+      "0.90": {
+        "k": 6689,
+        "reviewed_share": 0.7175498819995709,
+        "fp_deferred": 2603,
+        "fp_deferred_share": 0.2886129282625568,
+        "alerts_deferred_share": 0.2792319244797254,
+        "analyst_hours_saved_per_1000_alerts": 139.61596223986268
+      }
+    }
+  },
+  "precision_at_k_per_day": {
+    "k": 100,
+    "random": {
+      "mean": 0.024999999999999998,
+      "per_day": {
+        "2022-09-07": 0.0,
+        "2022-09-08": 0.0,
+        "2022-09-09": 0.01,
+        "2022-09-10": 0.09
+      }
+    },
+    "amount": {
+      "mean": 0.037500000000000006,
+      "per_day": {
+        "2022-09-07": 0.04,
+        "2022-09-08": 0.04,
+        "2022-09-09": 0.03,
+        "2022-09-10": 0.04
+      }
+    },
+    "v1.1": {
+      "mean": 0.18,
+      "per_day": {
+        "2022-09-07": 0.17,
+        "2022-09-08": 0.17,
+        "2022-09-09": 0.18,
+        "2022-09-10": 0.2
+      }
+    },
+    "peer_only": {
+      "mean": 0.18,
+      "per_day": {
+        "2022-09-07": 0.19,
+        "2022-09-08": 0.21,
+        "2022-09-09": 0.14,
+        "2022-09-10": 0.18
+      }
+    },
+    "scorecard+peer": {
+      "mean": 0.1875,
+      "per_day": {
+        "2022-09-07": 0.18,
+        "2022-09-08": 0.17,
+        "2022-09-09": 0.19,
+        "2022-09-10": 0.21
+      }
+    }
+  },
+  "hub_check": {
+    "min_counterparties": 100,
+    "k": 100,
+    "random": {
+      "mean_share": 0.0025,
+      "per_day": {
+        "2022-09-07": 0.0,
+        "2022-09-08": 0.0,
+        "2022-09-09": 0.0,
+        "2022-09-10": 0.01
+      },
+      "hub_alerts": 60,
+      "median_rank_in_day": 1171.0
+    },
+    "amount": {
+      "mean_share": 0.0325,
+      "per_day": {
+        "2022-09-07": 0.04,
+        "2022-09-08": 0.04,
+        "2022-09-09": 0.03,
+        "2022-09-10": 0.02
+      },
+      "hub_alerts": 60,
+      "median_rank_in_day": 358.5
+    },
+    "v1.1": {
+      "mean_share": 0.15,
+      "per_day": {
+        "2022-09-07": 0.15,
+        "2022-09-08": 0.15,
+        "2022-09-09": 0.15,
+        "2022-09-10": 0.15
+      },
+      "hub_alerts": 60,
+      "median_rank_in_day": 11.5
+    },
+    "peer_only": {
+      "mean_share": 0.15,
+      "per_day": {
+        "2022-09-07": 0.15,
+        "2022-09-08": 0.15,
+        "2022-09-09": 0.15,
+        "2022-09-10": 0.15
+      },
+      "hub_alerts": 60,
+      "median_rank_in_day": 13.0
+    },
+    "scorecard+peer": {
+      "mean_share": 0.15,
+      "per_day": {
+        "2022-09-07": 0.15,
+        "2022-09-08": 0.15,
+        "2022-09-09": 0.15,
+        "2022-09-10": 0.15
+      },
+      "hub_alerts": 60,
+      "median_rank_in_day": 9.0
+    }
+  },
+  "assumptions": {
+    "minutes_per_alert": 30,
+    "peer_points": {
+      "p99": 3,
+      "p95": 2,
+      "p90": 1
+    },
+    "tie_break": "order key, then max_usd, then alert_id; insufficient-history alerts rank last in peer_only"
+  }
+}
