@@ -84,6 +84,8 @@ def validate(narr: dict[str, Any], facts: list[Fact]) -> list[str]:
     summary = narr.get("summary", "")
     s_ids = cited_ids(summary)
     check_cites("summary", s_ids)
+    if not s_ids and extract_numbers(summary):
+        errors.append("summary: no fact cited")
     check_numbers("summary", summary, vals(s_ids))
     if len(summary.split()) > MAX_SUMMARY_WORDS:
         errors.append(f"summary: {len(summary.split())} words (max {MAX_SUMMARY_WORDS})")

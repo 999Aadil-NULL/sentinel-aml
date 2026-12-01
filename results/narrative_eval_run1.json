@@ -1,0 +1,435 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T18:06:55",
+    "git_sha": "4467121",
+    "config_sha256": "a4b9f4e08e6d",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      }
+    }
+  },
+  "model": "gemini-3.5-flash-lite",
+  "prompt_hash": "fa610b68235a",
+  "sample_rule": "10 true + 10 false report-day alerts, evenly spaced by score",
+  "n_sampled": 20,
+  "n_answered": 20,
+  "n_unavailable": 0,
+  "status_counts": {
+    "passed": 18,
+    "repaired": 1,
+    "blocked": 1
+  },
+  "first_try_pass_rate": 0.9,
+  "pass_rate_after_repair": 0.95,
+  "blocked_rate": 0.05,
+  "first_try_numeric_error_rate": 0.1,
+  "first_try_citation_error_rate": 0.0,
+  "first_try_banned_phrase_rate": 0.0,
+  "first_try_format_error_rate": 0.0,
+  "shown_numeric_error_rate": 0.0,
+  "shown_citation_error_rate": 0.0,
+  "latency_s": {
+    "mean": 2.09,
+    "max": 3.51
+  },
+  "tokens_mean": {
+    "input": 1005,
+    "output": 491
+  },
+  "attempts_mean": 1.1,
+  "by_label": {
+    "true": {
+      "n": 10,
+      "first_try_pass_rate": 1.0,
+      "blocked_rate": 0.0,
+      "typology": {
+        "unclear": 1,
+        "fan-in": 4,
+        "fan-out": 5
+      }
+    },
+    "false": {
+      "n": 10,
+      "first_try_pass_rate": 0.8,
+      "blocked_rate": 0.1,
+      "typology": {
+        "null": 1,
+        "fan-in": 4,
+        "fan-out": 3,
+        "pass-through/layering": 2
+      }
+    }
+  },
+  "alerts": [
+    {
+      "alert_id": "2022-09-10|215803_8079B1920",
+      "label": 1,
+      "score": 11.1,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "unclear",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.08,
+      "input_tokens": 819,
+      "output_tokens": 408
+    },
+    {
+      "alert_id": "2022-09-07|11471_8114AB4A0",
+      "label": 1,
+      "score": 22.2,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.52,
+      "input_tokens": 811,
+      "output_tokens": 282
+    },
+    {
+      "alert_id": "2022-09-09|118_8122CAFE0",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.72,
+      "input_tokens": 801,
+      "output_tokens": 362
+    },
+    {
+      "alert_id": "2022-09-09|212204_80C4D6180",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.85,
+      "input_tokens": 818,
+      "output_tokens": 419
+    },
+    {
+      "alert_id": "2022-09-07|118_8000E0CA0",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.11,
+      "input_tokens": 867,
+      "output_tokens": 498
+    },
+    {
+      "alert_id": "2022-09-07|17729_80E271050",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.87,
+      "input_tokens": 812,
+      "output_tokens": 375
+    },
+    {
+      "alert_id": "2022-09-08|20_800122600",
+      "label": 1,
+      "score": 33.3,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.47,
+      "input_tokens": 879,
+      "output_tokens": 291
+    },
+    {
+      "alert_id": "2022-09-07|1_800116420",
+      "label": 1,
+      "score": 38.9,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.11,
+      "input_tokens": 869,
+      "output_tokens": 631
+    },
+    {
+      "alert_id": "2022-09-10|70_100428858",
+      "label": 1,
+      "score": 55.6,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.68,
+      "input_tokens": 922,
+      "output_tokens": 527
+    },
+    {
+      "alert_id": "2022-09-09|70_100428A51",
+      "label": 1,
+      "score": 77.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.09,
+      "input_tokens": 921,
+      "output_tokens": 543
+    },
+    {
+      "alert_id": "2022-09-09|1124_800C9C7D0",
+      "label": 0,
+      "score": 11.1,
+      "status": "blocked",
+      "attempts": 2,
+      "typology": null,
+      "first_try_errors": [
+        "summary: number 4.07815e+07 does not match any value in the cited facts",
+        "summary: number 4.07878e+07 does not match any value in the cited facts",
+        "summary: number 11.1 does not match any value in the cited facts",
+        "summary: number 100 does not match any value in the cited facts"
+      ],
+      "errors": [
+        "summary: number 0 does not match any value in the cited facts",
+        "summary: number 0 does not match any value in the cited facts",
+        "summary: number 5 does not match any value in the cited facts",
+        "summary: number 4.07815e+07 does not match any value in the cited facts",
+        "summary: number 2 does not match any value in the cited facts",
+        "summary: number 2 does not match any value in the cited facts",
+        "summary: number 4.07878e+07 does not match any value in the cited facts",
+        "summary: number 11.1 does not match any value in the cited facts",
+        "summary: number 100 does not match any value in the cited facts"
+      ],
+      "latency_s": 3.51,
+      "input_tokens": 2069,
+      "output_tokens": 656
+    },
+    {
+      "alert_id": "2022-09-10|3_800E5F1D0",
+      "label": 0,
+      "score": 16.7,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.5,
+      "input_tokens": 858,
+      "output_tokens": 446
+    },
+    {
+      "alert_id": "2022-09-08|121303_80FBE08B0",
+      "label": 0,
+      "score": 16.7,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.66,
+      "input_tokens": 871,
+      "output_tokens": 369
+    },
+    {
+      "alert_id": "2022-09-07|8539_80DDE6970",
+      "label": 0,
+      "score": 16.7,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.24,
+      "input_tokens": 848,
+      "output_tokens": 549
+    },
+    {
+      "alert_id": "2022-09-09|11813_80519B470",
+      "label": 0,
+      "score": 22.2,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "pass-through/layering",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.72,
+      "input_tokens": 849,
+      "output_tokens": 502
+    },
+    {
+      "alert_id": "2022-09-07|212_8076C2790",
+      "label": 0,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.59,
+      "input_tokens": 801,
+      "output_tokens": 422
+    },
+    {
+      "alert_id": "2022-09-09|3_800370700",
+      "label": 0,
+      "score": 27.8,
+      "status": "repaired",
+      "attempts": 2,
+      "typology": "fan-out",
+      "first_try_errors": [
+        "summary: number 2 does not match any value in the cited facts",
+        "summary: number 153 does not match any value in the cited facts",
+        "summary: number 1 does not match any value in the cited facts",
+        "summary: number 18 does not match any value in the cited facts",
+        "summary: number 114231 does not match any value in the cited facts",
+        "summary: number 8 does not match any value in the cited facts",
+        "summary: number 307 does not match any value in the cited facts",
+        "summary: number 228463 does not match any value in the cited facts",
+        "summary: number 744.2 does not match any value in the cited facts",
+        "summary: number 8 does not match any value in the cited facts",
+        "summary: number 7 does not match any value in the cited facts",
+        "summary: number 3 does not match any value in the cited facts",
+        "summary: number 2 does not match any value in the cited facts",
+        "summary: number 3 does not match any value in the cited facts",
+        "summary: number 3 does not match any value in the cited facts",
+        "summary: number 27.8 does not match any value in the cited facts",
+        "summary: number 100 does not match any value in the cited facts"
+      ],
+      "errors": [],
+      "latency_s": 3.37,
+      "input_tokens": 2550,
+      "output_tokens": 956
+    },
+    {
+      "alert_id": "2022-09-08|14549_8037F8DD0",
+      "label": 0,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "pass-through/layering",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.99,
+      "input_tokens": 908,
+      "output_tokens": 490
+    },
+    {
+      "alert_id": "2022-09-08|1292_8002BAB10",
+      "label": 0,
+      "score": 33.3,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.11,
+      "input_tokens": 891,
+      "output_tokens": 458
+    },
+    {
+      "alert_id": "2022-09-09|70_100428930",
+      "label": 0,
+      "score": 72.2,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.69,
+      "input_tokens": 941,
+      "output_tokens": 632
+    }
+  ]
+}

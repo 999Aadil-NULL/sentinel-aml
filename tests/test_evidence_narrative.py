@@ -241,3 +241,11 @@ def test_validator_accepts_grouped_citations():
     assert validate(n, FACTS) == []
     n["summary"] = "Received 14 transfers [F1, F9]."
     assert any("unknown fact F9" in e for e in validate(n, FACTS))
+
+
+def test_validator_flags_uncited_summary_with_numbers():
+    n = good()
+    n["summary"] = "The account received 14 transfers totalling 182,340 USD."
+    assert "summary: no fact cited" in validate(n, FACTS)
+    n["summary"] = "Insufficient evidence to describe a pattern."  # no numbers, no citation: allowed
+    assert validate(n, FACTS) == []
