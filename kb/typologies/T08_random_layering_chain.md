@@ -5,8 +5,12 @@ aliases:
 - random walk
 - chain
 evidence_requirements:
-- fact: F1
-  value: n_out
+- fact: F2
+  value: n_receivers
+  op: <=
+  threshold: 3
+- fact: F9
+  value: n_forwarding
   op: '>='
   threshold: 1
 requires_evidence:
@@ -17,7 +21,7 @@ sources:
   url: https://arxiv.org/abs/2306.16424
 - title: FATF (2018), Professional Money Laundering
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
-status: approved  # reviewed 2026-12-02
+status: approved 2026-12-02; F9 requirements added 2026-12-02, pending review
 ---
 
 # T08 Random layering chain

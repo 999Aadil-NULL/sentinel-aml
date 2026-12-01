@@ -16,7 +16,11 @@ import duckdb
 
 from src.common import ROOT
 
-EVENTS = {"scored", "evidence_built", "narrative_drafted", "narrative_blocked", "decision"}
+EVENTS = {
+    "scored", "evidence_built", "narrative_drafted", "narrative_blocked", "decision",
+    # v2 investigation graph: every node, tool call, LLM call, validation and degradation is logged
+    "agent_step", "tool_call", "llm_call", "validation", "degraded",
+}  # fmt: skip
 ACTORS = {"system", "investigator"}
 DECISIONS = {"escalate", "close", "need_info"}
 

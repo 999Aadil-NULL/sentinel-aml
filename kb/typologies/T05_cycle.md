@@ -9,6 +9,10 @@ evidence_requirements:
   value: n_out
   op: '>='
   threshold: 1
+- fact: F9
+  value: n_return
+  op: '>='
+  threshold: 1
 requires_evidence:
 - two_hop_flow
 sources:
@@ -17,7 +21,7 @@ sources:
   url: https://arxiv.org/abs/2306.16424
 - title: FATF (2018), Professional Money Laundering
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
-status: approved  # reviewed 2026-12-02
+status: approved 2026-12-02; F9 requirements added 2026-12-02, pending review
 ---
 
 # T05 Cycle (round-tripping)
