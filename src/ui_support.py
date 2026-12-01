@@ -88,11 +88,17 @@ def render_citations(text: str) -> str:
     return _GROUP.sub(rep, text.replace("$", "\\$"))
 
 
-# ---------- money-flow picture ----------
-def short_id(account: str) -> str:
-    bank, _, acct = account.partition("_")
-    return f"{bank}_{acct[-4:]}" if acct else account
+def facts_markdown(facts: list[Any]) -> str:
+    """Evidence facts as a markdown table: long fact text wraps instead of being cut off."""
 
+    def cell(s: str) -> str:
+        return str(s).replace("|", "\\|").replace("$", "\\$").replace("\n", " ")
+
+    rows = [f"| **{f.id}** | {cell(f.text)} | `{f.query_name}` |" for f in facts]
+    return "\n".join(["| id | fact | query |", "|---|---|---|", *rows])
+
+
+# ---------- money-flow picture ----------
 
 def flow_figure(edges: list[dict[str, Any]], center: str):
     """networkx -> matplotlib picture of the alerted account's 1-hop money flows (<= 30 edges)."""
@@ -112,7 +118,7 @@ def flow_figure(edges: list[dict[str, Any]], center: str):
     for xs, nodes in ((-1.0, senders), (1.0, receivers)):
         for i, n in enumerate(nodes):
             pos[n] = (xs, (i - (len(nodes) - 1) / 2) / max(len(nodes), 1) * 2)
-    fig, ax = plt.subplots(figsize=(7, max(3.0, 0.28 * max(len(senders), len(receivers), 1) + 2)))
+    fig, ax = plt.subplots(figsize=(9, max(3.0, 0.28 * max(len(senders), len(receivers), 1) + 2)))
     usd = [g.edges[e]["usd"] for e in g.edges] or [1]
     lo, hi = math.log10(max(min(usd), 1)), math.log10(max(max(usd), 1))
     widths = [
@@ -124,9 +130,15 @@ def flow_figure(edges: list[dict[str, Any]], center: str):
                            connectionstyle="arc3,rad=0.05")  # fmt: skip
     nx.draw_networkx_nodes(g, pos, ax=ax, nodelist=[center], node_color="#c0392b", node_size=500)
     nx.draw_networkx_nodes(g, pos, ax=ax, nodelist=senders + receivers, node_color="#95a5a6", node_size=120)
-    nx.draw_networkx_labels(g, pos, ax=ax, labels={n: short_id(n) for n in g.nodes}, font_size=7)
-    title = f"Money flow, {short_id(center)} (yesterday + today; blue = in, orange = out; width ~ log USD)"
+    # full account ids, as in the facts; placed beside the nodes so they don't sit on the arrows
+    sides = ((senders, -0.06, 0, "right"), (receivers, 0.06, 0, "left"), ([center], 0, 0.13, "center"))
+    for nodes, dx, dy, ha in sides:
+        shifted = {n: (pos[n][0] + dx, pos[n][1] + dy) for n in nodes}
+        nx.draw_networkx_labels(g, shifted, ax=ax, labels={n: n for n in nodes}, font_size=8,
+                                horizontalalignment=ha)  # fmt: skip
+    title = f"Money flow, {center} (yesterday + today; blue = in, orange = out; width ~ log USD)"
     ax.set_title(title, fontsize=9)
+    ax.margins(x=0.3, y=0.1)  # room for full account-id labels at the edges
     ax.axis("off")
     fig.tight_layout()
     return fig

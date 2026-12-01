@@ -9,6 +9,8 @@ from typing import Any
 
 import polars as pl
 
+from src.common import plural
+
 
 def max_points(sc: dict[str, Any], enabled: list[str]) -> int:
     return (
@@ -46,28 +48,30 @@ def _reasons(r: dict[str, Any], sc: dict[str, Any], enabled: list[str]) -> list[
             )
         )
     if r.get("R3_FANIN") and "R3_FANIN" in enabled:
-        out.append((rp["R3_FANIN"], f"Fan-in: {r['n_senders']} distinct senders today"))
+        out.append((rp["R3_FANIN"], f"Fan-in: {plural(r['n_senders'], 'distinct sender')} today"))
     if r.get("R4_FANOUT") and "R4_FANOUT" in enabled:
-        out.append((rp["R4_FANOUT"], f"Fan-out: {r['n_receivers']} distinct receivers today"))
+        out.append((rp["R4_FANOUT"], f"Fan-out: {plural(r['n_receivers'], 'distinct receiver')} today"))
     if r.get("R1_LARGE") and "R1_LARGE" in enabled:
         out.append((rp["R1_LARGE"], f"Large value: largest transaction {r['max_usd']:,.0f} USD"))
     if r["n_rules"] >= sc["multi_rule_min"]:
-        out.append((sc["multi_rule_points"], f"{r['n_rules']} rules fired together"))
+        out.append((sc["multi_rule_points"], f"{plural(r['n_rules'], 'rule')} fired together"))
     ncp = r["n_counterparties"]
+    cp_text = f"{plural(ncp, 'distinct counterparty', 'distinct counterparties')} today"
     if ncp >= sc["counterparties_high"]:
-        out.append((sc["counterparties_high_points"], f"{ncp} distinct counterparties today"))
+        out.append((sc["counterparties_high_points"], cp_text))
     elif ncp >= sc["counterparties_mid"]:
-        out.append((sc["counterparties_mid_points"], f"{ncp} distinct counterparties today"))
+        out.append((sc["counterparties_mid_points"], cp_text))
     if r["n_xccy_or_high_risk"] > 0:
         out.append(
             (
                 sc["xccy_or_high_risk_points"],
-                f"{r['n_xccy_or_high_risk']} cross-currency or high-risk-format transactions",
+                plural(r['n_xccy_or_high_risk'], 'cross-currency or high-risk-format transaction'),
             )
         )
     if r["recent_alert"]:
         out.append(
-            (sc["recent_alert_points"], f"Also alerted in the previous {sc['recent_alert_days']} days")
+            (sc["recent_alert_points"],
+             f"Also alerted in the previous {plural(sc['recent_alert_days'], 'day')}")
         )
     return sorted(out, key=lambda t: -t[0])  # stable: ties keep the order above
 

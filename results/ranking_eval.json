@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generated_at": "2026-12-01T00:23:06",
-    "git_sha": "e41d23b",
-    "config_sha256": "12b8cdab3696",
+    "generated_at": "2026-12-01T20:08:35",
+    "git_sha": "776cf4b",
+    "config_sha256": "a4b9f4e08e6d",
     "config": {
       "dataset": "HI-Small",
       "paths": {
@@ -74,6 +74,14 @@
         ],
         "capacity_per_day": 100,
         "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
       }
     }
   },

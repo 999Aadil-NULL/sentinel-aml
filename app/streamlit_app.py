@@ -29,6 +29,7 @@ from src.ui_support import (  # noqa: E402
     alert_days,
     cache_key,
     day_queue,
+    facts_markdown,
     flow_figure,
     load_cache,
     render_citations,
@@ -157,10 +158,14 @@ with right:
     if alert_id in DEMO_BY_ID:
         title += f"  ·  {DEMO_BY_ID[alert_id]}"
     st.subheader(title)
+    short = {"Scorecard": "scorecard", "Largest amount": "amount"}
+    # "of N" lives in the label so the big value stays short and is never truncated
     c1, c2, c3 = st.columns(3)
     c1.metric("Risk score", f"{a['score']}/100", help=f"Scorecard {a['scorecard_version']}")
-    c2.metric(f"Rank ({order.lower()})", f"{rank:,} of {q.height:,}")
-    c3.metric(f"Rank ({other_order.lower()})", f"{rank_other:,} of {q.height:,}")
+    c2.metric(f"Rank by {short[order]} · of {q.height:,}", f"{rank:,}",
+              help=f"Position in today's queue ordered by {order.lower()}")  # fmt: skip
+    c3.metric(f"Rank by {short[other_order]} · of {q.height:,}", f"{rank_other:,}",
+              help=f"Position if the queue were ordered by {other_order.lower()}")  # fmt: skip
     st.markdown("**Rules fired:** " + ", ".join(f"`{r}`" for r in a["rules_fired"]))
 
     st.markdown("**Why it scored this way**")
@@ -170,11 +175,7 @@ with right:
     tab_facts, tab_flow = st.tabs(["Evidence facts", "Money flow"])
     with tab_facts:
         st.caption("Produced by fixed, parameterised, read-only queries. The narrative may only cite these.")
-        st.dataframe(
-            pl.DataFrame([{"id": f.id, "fact": f.text, "query": f.query_name} for f in ev.facts]),
-            hide_index=True, use_container_width=True,
-            column_config={"fact": st.column_config.TextColumn("fact", width="large")},
-        )  # fmt: skip
+        st.markdown(facts_markdown(ev.facts))  # a markdown table wraps long fact text (no truncation)
     with tab_flow:
         if ev.edges:
             st.pyplot(flow_figure(ev.edges, a["account_id"]), use_container_width=True)

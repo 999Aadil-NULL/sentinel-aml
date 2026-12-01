@@ -74,23 +74,33 @@ How these numbers were produced:
 
 ## Screenshots
 
-**The queue on the demo day (2022-09-09), ordered by scorecard.** It shows the rules fired and the top reason; "Demo 2" is marked in the queue.
+1. **Overview.** The app opens on the demo day (2022-09-09), with the three demo alerts one click away in the sidebar.
 
-![Queue](docs/screenshots/01_queue.png)
+   ![Overview](docs/screenshots/01_overview.png)
 
-**Alert detail.** The score, the alert's rank under both orders (this mega-hub is #1 by scorecard but #93 by largest amount), and the reasons behind the score.
+2. **Queue in scorecard order.** It shows the score, the rules fired and the top reason. Demo 2, a high-scoring false positive, sits at #14.
 
-![Alert detail](docs/screenshots/02_alert_detail_1.png)
+   ![Queue](docs/screenshots/02_queue.png)
 
-**Demo 1: the evidence facts F1–F6** (fixed, read-only queries) **and the money-flow picture** (blue = in, orange = out).
+3. **Demo 1 detail.** The risk score, the alert's rank under both orders (#20 by scorecard vs #2,228 by largest amount), and the reasons behind the score.
 
-![Evidence facts](docs/screenshots/02_alert_detail_2.png)
-![Money flow](docs/screenshots/02_alert_detail_3.png)
+   ![Demo 1 detail](docs/screenshots/03_alert_detail.png)
 
-**Demo 1: the drafted narrative.** Shows the validator status, the model, the "cached" badge, and [F#] citations on every claim.
+4. **Demo 1 evidence facts.** Facts F1–F6 come from fixed, parameterised, read-only queries, and the narrative may only cite these.
 
-![Narrative](docs/screenshots/03_narrative.png)
-![Narrative, missing information and next steps](docs/screenshots/03_narrative_1.png)
+   ![Demo 1 facts](docs/screenshots/04_evidence_facts.png)
+
+5. **Demo 1 money flow.** The alerted account's counterparties over yesterday and today (blue = in, orange = out, width ~ log USD).
+
+   ![Demo 1 money flow](docs/screenshots/05_money_flow.png)
+
+6. **Demo 1 narrative, from a live Gemini run** that passed validation. It shows the model, latency and tokens, with an [F#] citation on every claim.
+
+   ![Demo 1 narrative](docs/screenshots/06_narrative.png)
+
+7. **Investigator decision and audit trail.** Escalate, Close or Need more info; a note is required, and the decision goes to the insert-only audit log.
+
+   ![Decision and audit trail](docs/screenshots/07_decision.png)
 
 ## Run it
 

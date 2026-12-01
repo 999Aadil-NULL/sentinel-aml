@@ -43,3 +43,9 @@ def write_json(path: str | Path, obj: dict[str, Any]) -> None:
     p = Path(path) if Path(path).is_absolute() else ROOT / path
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(obj, indent=2, default=str), encoding="utf-8")
+
+
+def plural(n: float, one: str, many: str | None = None) -> str:
+    """'1 transaction', '2 transactions', '1,250 transfers' (count formatted with thousands separators)."""
+    word = one if n == 1 else (many or one + "s")
+    return f"{n:,.0f} {word}"

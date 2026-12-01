@@ -12,6 +12,8 @@ from typing import Any
 import duckdb
 from pydantic import BaseModel
 
+from src.common import plural
+
 # The ONLY SQL the evidence tools may run. All inputs are bound parameters.
 QUERIES: dict[str, str] = {
     "alert_row": """
@@ -28,6 +30,10 @@ QUERIES: dict[str, str] = {
         UNION ALL
         SELECT 'in', src, from_bank, day, amount_usd, payment_format, payment_currency <> receiving_currency
         FROM trans WHERE dst = ? AND src <> dst AND day BETWEEN ? AND ?""",
+    "self_transfers": """
+        SELECT count(*) AS n, count(*) FILTER (WHERE payment_currency <> receiving_currency) AS n_ccy,
+               count(*) FILTER (WHERE payment_format = 'Bitcoin') AS n_hr
+        FROM trans WHERE src = ? AND dst = src AND day = ?""",
     "prior_alerts": """
         SELECT day, rules_fired FROM alerts
         WHERE account_id = ? AND day BETWEEN ? AND ? ORDER BY day""",
@@ -83,8 +89,8 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     }  # fmt: skip
     facts.append(Fact(
         id="F1", query_name="account_legs", params=[str(p) for p in lp], values=v1,
-        text=(f"On {day}, account {account} received {v1['n_in']:,} transfers totalling "
-              f"{_usd(v1['in_usd'])} USD and sent {v1['n_out']:,} transfers totalling "
+        text=(f"On {day}, account {account} received {plural(v1['n_in'], 'transfer')} totalling "
+              f"{_usd(v1['in_usd'])} USD and sent {plural(v1['n_out'], 'transfer')} totalling "
               f"{_usd(v1['out_usd'])} USD (self-transfers excluded)."),
     ))  # fmt: skip
 
@@ -97,9 +103,10 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     }  # fmt: skip
     facts.append(Fact(
         id="F2", query_name="account_legs", params=[str(p) for p in lp], values=v2,
-        text=(f"Inflows came from {v2['n_senders']:,} distinct accounts at {v2['n_sender_banks']:,} banks; "
-              f"outflows went to {v2['n_receivers']:,} distinct accounts "
-              f"at {v2['n_receiver_banks']:,} banks."),
+        text=(f"Inflows came from {plural(v2['n_senders'], 'distinct account')} "
+              f"at {plural(v2['n_sender_banks'], 'bank')}; "
+              f"outflows went to {plural(v2['n_receivers'], 'distinct account')} "
+              f"at {plural(v2['n_receiver_banks'], 'bank')}."),
     ))  # fmt: skip
 
     # F3 pass-through (yesterday + today)
@@ -130,11 +137,18 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     v4 = {f"format_{k.replace(' ', '_')}": v for k, v in fmt_counts.items()} | {
         "n_currency_change": n_ccy, "n_high_risk_format": n_hr,
     }  # fmt: skip
-    facts.append(Fact(
-        id="F4", query_name="account_legs", params=[str(p) for p in lp], values=v4,
-        text=(f"Transactions by payment format: {fmts}. {n_ccy:,} involved a currency change; "
-              f"{n_hr:,} used a high-risk format ({', '.join(HIGH_RISK_FORMATS)})."),
-    ))  # fmt: skip
+    t4 = (f"Transactions by payment format: {fmts}. "
+          f"{plural(n_ccy, 'transaction')} involved a currency change; "
+          f"{n_hr:,} used a high-risk format ({', '.join(HIGH_RISK_FORMATS)}).")  # fmt: skip
+    # Self-transfers are excluded above but counted by the scorecard's cross-currency signal: show them
+    # so the facts and the score reasons agree.
+    st_ = _q(con, "self_transfers", [account, day])[0]
+    if st_["n"]:
+        v4 |= {"n_self_transfers": st_["n"], "n_self_currency_change": st_["n_ccy"],
+               "n_self_high_risk_format": st_["n_hr"]}  # fmt: skip
+        t4 += (f" Separately, {plural(st_['n'], 'self-transfer')} (own account to own account): "
+               f"{st_['n_ccy']:,} changed currency, {st_['n_hr']:,} used a high-risk format.")  # fmt: skip
+    facts.append(Fact(id="F4", query_name="account_legs", params=[str(p) for p in lp], values=v4, text=t4))
 
     # F5 history
     hp = [account, day - dt.timedelta(days=HISTORY_DAYS), prev]
@@ -144,7 +158,8 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
     facts.append(Fact(
         id="F5", query_name="prior_alerts", params=[str(p) for p in hp],
         values={"prior_alert_days": k, "history_window_days": HISTORY_DAYS},
-        text=f"Alerted on {k} of the previous {HISTORY_DAYS} days" + (f" ({detail})." if hist else "."),
+        text=(f"Alerted on {k} of the previous {plural(HISTORY_DAYS, 'day')}"
+              + (f" ({detail})." if hist else ".")),
     ))  # fmt: skip
 
     # F6 score

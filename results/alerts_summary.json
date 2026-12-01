@@ -1,8 +1,8 @@
 {
   "meta": {
-    "generated_at": "2026-12-01T00:22:43",
-    "git_sha": "e41d23b",
-    "config_sha256": "12b8cdab3696",
+    "generated_at": "2026-12-01T20:08:30",
+    "git_sha": "776cf4b",
+    "config_sha256": "a4b9f4e08e6d",
     "config": {
       "dataset": "HI-Small",
       "paths": {
@@ -74,19 +74,18 @@
         ],
         "capacity_per_day": 100,
         "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
       }
     }
   },
   "by_period": {
-    "calibration": {
-      "alerts": 19387,
-      "days": 6,
-      "true_alerts": 387,
-      "active_account_days": 1534411,
-      "alerts_per_day": 3231.1666666666665,
-      "false_positive_share": 0.9800381699076701,
-      "alert_rate": 0.012634815574184492
-    },
     "report": {
       "alerts": 9322,
       "days": 4,
@@ -95,6 +94,15 @@
       "alerts_per_day": 2330.5,
       "false_positive_share": 0.9674962454408925,
       "alert_rate": 0.009865061786272515
+    },
+    "calibration": {
+      "alerts": 19387,
+      "days": 6,
+      "true_alerts": 387,
+      "active_account_days": 1534411,
+      "alerts_per_day": 3231.1666666666665,
+      "false_positive_share": 0.9800381699076701,
+      "alert_rate": 0.012634815574184492
     }
   },
   "alerts_per_day": {

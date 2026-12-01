@@ -7,12 +7,12 @@ import pytest
 
 from src.ui_support import (
     cache_key,
+    facts_markdown,
     flow_figure,
     load_cache,
     render_citations,
     save_cache,
     seed_cache_from_demo,
-    short_id,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +43,26 @@ def test_flow_figure_builds():
              {"src": "70_HUB", "dst": "12_BBBB2222", "usd": 900, "n": 1}]  # fmt: skip
     fig = flow_figure(edges, "70_HUB")
     assert fig.axes and "70_HUB" in fig.axes[0].get_title()
-    assert short_id("1_8001275E0") == "1_75E0"
+    labels = {t.get_text() for t in fig.axes[0].texts}
+    assert {"1_AAAA1111", "70_HUB", "12_BBBB2222"} <= labels  # full ids, same format as the facts
+
+
+def test_facts_markdown_wraps_full_text():
+    from src.evidence import Fact
+
+    long = "On 2022-09-09, account 1_8001275E0 received 3 transfers totalling 1,154,210 USD " * 3
+    md = facts_markdown([Fact(id="F1", text=long + "a|b", values={}, query_name="account_legs", params=[])])
+    assert md.startswith("| id | fact | query |") and long.strip() in md  # nothing truncated
+    assert "a\\|b" in md  # pipes escaped so the table doesn't break
+
+
+def test_plural():
+    from src.common import plural
+
+    assert plural(1, "transaction") == "1 transaction"
+    assert plural(2, "transaction") == "2 transactions"
+    assert plural(1250, "transfer") == "1,250 transfers"
+    assert plural(1, "distinct counterparty", "distinct counterparties") == "1 distinct counterparty"
 
 
 @pytest.mark.skipif(not (ROOT / "data/evidence.duckdb").exists(), reason="evidence DB not built")
