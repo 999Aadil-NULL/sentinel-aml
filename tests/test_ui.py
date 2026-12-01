@@ -109,3 +109,42 @@ def test_app_day_picker_switches_and_demo_button_returns_to_demo_day():
     assert at.selectbox[0].value == "2022-09-01" and "2022-09-01" in at.subheader[0].value
     next(b for b in at.button if "Demo 1" in b.label).click().run()
     assert at.selectbox[0].value == demo_day and demo_day in at.subheader[0].value
+
+
+# ---------- v2: agent tab helpers ----------
+def test_render_citations_v2_marks_facts_and_typologies():
+    from src.ui_support import render_citations_v2
+
+    out = render_citations_v2("Fan-out to 865 accounts [F2], consistent with fan-out [T02] [T01, T12].")
+    assert ":blue-background[F2]" in out and ":violet-background[T02]" in out
+    assert ":violet-background[T01] :violet-background[T12]" in out
+
+
+def test_requirement_rows_show_value_and_status():
+    from src.evidence import Fact
+    from src.typology.kb import load_kb
+    from src.ui_support import requirement_rows
+
+    t02 = {t.id: t for t in load_kb()}["T02"]
+    facts = [Fact(id="F2", text="", values={"n_receivers": 2}, query_name="q", params=[])]
+    rows = requirement_rows(t02, facts)
+    assert rows[0] == {"requirement": "F2.n_receivers >= 8", "value": "2", "ok": False}
+    assert rows[1]["value"] == "not in facts" and rows[1]["ok"] is False
+    t05 = {t.id: t for t in load_kb()}["T05"]
+    assert requirement_rows(t05, facts)[0] == {"requirement": "needs two_hop_flow evidence", "value": "missing", "ok": False}
+
+
+@pytest.mark.skipif(not (ROOT / "data/evidence.duckdb").exists(), reason="evidence DB not built")
+def test_app_has_v1_and_agent_tabs_and_opens_on_demo_1():
+    from streamlit.testing.v1 import AppTest
+
+    from src.common import load_config
+
+    cfg = load_config()
+    at = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60).run()
+    assert not at.exception, at.exception
+    labels = [t.label for t in at.tabs]  # depth-first: nested tabs (Evidence facts, ...) are listed too
+    assert labels[0] == "Investigator (v1)" and "Agent investigation (v2)" in labels
+    assert cfg["demo"]["alerts"]["high_score_true"] in at.subheader[1].value  # opens on Demo 1
+    if cfg.get("mode", "v1") == "v1":  # v1 default: the agent tab only explains how to enable it
+        assert any("mode: v2" in i.value for i in at.info)

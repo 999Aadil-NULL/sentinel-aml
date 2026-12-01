@@ -18,6 +18,7 @@ if str(ROOT) not in sys.path:
 import polars as pl  # noqa: E402
 import streamlit as st  # noqa: E402
 
+from app.agent_tab import render_agent_tab  # noqa: E402
 from src.audit import AuditLog  # noqa: E402
 from src.common import load_config  # noqa: E402
 from src.db import connect_ro, default_db_path  # noqa: E402
@@ -88,8 +89,8 @@ days = get_days()
 DEFAULT_DAY = DEMO_DAY if DEMO_DAY in days else days[-1]
 if st.session_state.get("day") not in days:  # first run, or a stale/invalid value: open on the demo day
     st.session_state.day = DEFAULT_DAY
-if "alert_id" not in st.session_state:
-    st.session_state.alert_id = None
+if "alert_id" not in st.session_state:  # open on Demo 1 (V2_PLAN §5)
+    st.session_state.alert_id = DEMO.get("alerts", {}).get("high_score_true")
 
 
 def go_demo(aid: str) -> None:
@@ -157,137 +158,141 @@ if not alert_id or not alert_id.startswith(day):
 
 # ---------- detail ----------
 with right:
-    ev = Evidence(**get_evidence(alert_id))
-    a = ev.alert
-    rank = q.filter(pl.col("alert_id") == alert_id)["rank"][0]
-    rank_other = q_other.filter(pl.col("alert_id") == alert_id)["rank"][0]
-    title = f"Alert {alert_id}"
-    if alert_id in DEMO_BY_ID:
-        title += f"  ·  {DEMO_BY_ID[alert_id]}"
-    st.subheader(title)
-    short = {"Scorecard": "scorecard", "Largest amount": "amount"}
-    # "of N" lives in the label so the big value stays short and is never truncated
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Risk score", f"{a['score']}/100", help=f"Scorecard {a['scorecard_version']}")
-    c2.metric(f"Rank by {short[order]} · of {q.height:,}", f"{rank:,}",
-              help=f"Position in today's queue ordered by {order.lower()}")  # fmt: skip
-    c3.metric(f"Rank by {short[other_order]} · of {q.height:,}", f"{rank_other:,}",
-              help=f"Position if the queue were ordered by {other_order.lower()}")  # fmt: skip
-    st.markdown("**Rules fired:** " + ", ".join(f"`{r}`" for r in a["rules_fired"]))
+    tab_v1, tab_agent = st.tabs(["Investigator (v1)", "Agent investigation (v2)"])
+    with tab_v1:
+        ev = Evidence(**get_evidence(alert_id))
+        a = ev.alert
+        rank = q.filter(pl.col("alert_id") == alert_id)["rank"][0]
+        rank_other = q_other.filter(pl.col("alert_id") == alert_id)["rank"][0]
+        title = f"Alert {alert_id}"
+        if alert_id in DEMO_BY_ID:
+            title += f"  ·  {DEMO_BY_ID[alert_id]}"
+        st.subheader(title)
+        short = {"Scorecard": "scorecard", "Largest amount": "amount"}
+        # "of N" lives in the label so the big value stays short and is never truncated
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Risk score", f"{a['score']}/100", help=f"Scorecard {a['scorecard_version']}")
+        c2.metric(f"Rank by {short[order]} · of {q.height:,}", f"{rank:,}",
+                  help=f"Position in today's queue ordered by {order.lower()}")  # fmt: skip
+        c3.metric(f"Rank by {short[other_order]} · of {q.height:,}", f"{rank_other:,}",
+                  help=f"Position if the queue were ordered by {other_order.lower()}")  # fmt: skip
+        st.markdown("**Rules fired:** " + ", ".join(f"`{r}`" for r in a["rules_fired"]))
 
-    st.markdown("**Why it scored this way**")
-    for r in a["reasons"]:
-        st.markdown(f"- {r}")
+        st.markdown("**Why it scored this way**")
+        for r in a["reasons"]:
+            st.markdown(f"- {r}")
 
-    tab_facts, tab_flow = st.tabs(["Evidence facts", "Money flow"])
-    with tab_facts:
-        st.caption("Produced by fixed, parameterised, read-only queries. The narrative may only cite these.")
-        st.markdown(facts_markdown(ev.facts))  # a markdown table wraps long fact text (no truncation)
-    with tab_flow:
-        if ev.edges:
-            st.pyplot(flow_figure(ev.edges, a["account_id"]), use_container_width=True)
-            st.caption(
-                f"{len(ev.edges)} largest counterparty flows (max 30), aggregated over yesterday + today."
-            )
+        tab_facts, tab_flow = st.tabs(["Evidence facts", "Money flow"])
+        with tab_facts:
+            st.caption("Produced by fixed, parameterised, read-only queries. The narrative may only cite these.")
+            st.markdown(facts_markdown(ev.facts))  # a markdown table wraps long fact text (no truncation)
+        with tab_flow:
+            if ev.edges:
+                st.pyplot(flow_figure(ev.edges, a["account_id"]), use_container_width=True)
+                st.caption(
+                    f"{len(ev.edges)} largest counterparty flows (max 30), aggregated over yesterday + today."
+                )
+            else:
+                st.info("No counterparty flows (self-transfers only).")
+
+        # ---------- narrative ----------
+        st.markdown("### Draft narrative")
+        st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
+        ph = prompt_hash()
+        key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
+        cache = seed_cache_from_demo(load_cache())
+        b1, b2 = st.columns([1, 1])
+        draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True)
+        regen_clicked = b2.button("Regenerate (ignore cache)", use_container_width=True)
+
+        res, cached = cache.get(key), True
+        if (draft_clicked and res is None) or regen_clicked:
+            from src.llm import GeminiLLM
+
+            with st.spinner(f"Drafting with {model}…"):
+                try:
+                    llm = GeminiLLM(model=model)
+                except RuntimeError as e:
+                    llm = None
+                    res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
+                           "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
+                if llm is not None:
+                    res = draft_narrative(ev, llm)
+            cached = False
+            event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
+            audit().append(alert_id, "system", event,
+                           {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
+                           a["scorecard_version"], ph)  # fmt: skip
+            if res["status"] != "unavailable":
+                cache[key] = res
+                save_cache(cache)
+
+        if res is None:
+            st.info("No draft yet. Click **Draft narrative**. Facts above are always available.")
         else:
-            st.info("No counterparty flows (self-transfers only).")
+            color, label = STATUS_STYLE.get(res["status"], ("gray", res["status"]))
+            meta = [f":{color}-badge[{label}]", f":violet-badge[model: {res.get('model', '?')}]"]
+            if cached:
+                meta.append(":gray-badge[cached]")
+            if not cached and res.get("latency_s"):
+                meta.append(
+                    f":gray-badge[{res['latency_s']:.1f}s · {res.get('input_tokens', 0)}/{res.get('output_tokens', 0)} tokens]"
+                )
+            st.markdown(" ".join(meta))
+            n = res.get("narrative")
+            if n:
+                st.markdown(f"**Possible typology (hypothesis):** `{n['possible_typology']}`")
+                st.markdown(render_citations(n["summary"]))
+                st.markdown("**Red flags**")
+                for rf in n["red_flags"]:
+                    cites = " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
+                    st.markdown(f"- {render_citations(rf['text'])} {cites}")
+                m1, m2 = st.columns(2)
+                with m1:
+                    st.markdown("**Missing information**")
+                    for t in n["missing_information"]:
+                        st.markdown(f"- {render_citations(t)}")
+                with m2:
+                    st.markdown("**Suggested next steps**")
+                    for t in n["next_steps"]:
+                        st.markdown(f"- {render_citations(t)}")
+            else:
+                st.warning("No narrative shown. Use the evidence facts above.")
+            errs = res.get("first_try_errors") or res.get("errors")
+            if errs:
+                with st.expander(f"Validator findings ({len(errs)})"):
+                    for e in errs:
+                        st.markdown(f"- {e}")
 
-    # ---------- narrative ----------
-    st.markdown("### Draft narrative")
-    st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
-    ph = prompt_hash()
-    key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
-    cache = seed_cache_from_demo(load_cache())
-    b1, b2 = st.columns([1, 1])
-    draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True)
-    regen_clicked = b2.button("Regenerate (ignore cache)", use_container_width=True)
+        # ---------- decision ----------
+        st.markdown("### Investigator decision")
+        with st.form(f"decision_{alert_id}", clear_on_submit=True):
+            note = st.text_area("Note (required)", placeholder="Why? What did you check?")
+            d1, d2, d3 = st.columns(3)
+            choice = None
+            if d1.form_submit_button("Escalate", use_container_width=True):
+                choice = "escalate"
+            if d2.form_submit_button("Close", use_container_width=True):
+                choice = "close"
+            if d3.form_submit_button("Need more info", use_container_width=True):
+                choice = "need_info"
+        if choice:
+            if not note.strip():
+                st.error("Please add a note: every decision needs a reason for the audit trail.")
+            else:
+                audit().append(alert_id, "investigator", "decision", {"decision": choice, "note": note.strip()},
+                               a["scorecard_version"])  # fmt: skip
+                st.success(f"Recorded: {choice}. Logged to the audit trail.")
 
-    res, cached = cache.get(key), True
-    if (draft_clicked and res is None) or regen_clicked:
-        from src.llm import GeminiLLM
-
-        with st.spinner(f"Drafting with {model}…"):
-            try:
-                llm = GeminiLLM(model=model)
-            except RuntimeError as e:
-                llm = None
-                res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
-                       "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
-            if llm is not None:
-                res = draft_narrative(ev, llm)
-        cached = False
-        event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
-        audit().append(alert_id, "system", event,
-                       {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
-                       a["scorecard_version"], ph)  # fmt: skip
-        if res["status"] != "unavailable":
-            cache[key] = res
-            save_cache(cache)
-
-    if res is None:
-        st.info("No draft yet. Click **Draft narrative**. Facts above are always available.")
-    else:
-        color, label = STATUS_STYLE.get(res["status"], ("gray", res["status"]))
-        meta = [f":{color}-badge[{label}]", f":violet-badge[model: {res.get('model', '?')}]"]
-        if cached:
-            meta.append(":gray-badge[cached]")
-        if not cached and res.get("latency_s"):
-            meta.append(
-                f":gray-badge[{res['latency_s']:.1f}s · {res.get('input_tokens', 0)}/{res.get('output_tokens', 0)} tokens]"
-            )
-        st.markdown(" ".join(meta))
-        n = res.get("narrative")
-        if n:
-            st.markdown(f"**Possible typology (hypothesis):** `{n['possible_typology']}`")
-            st.markdown(render_citations(n["summary"]))
-            st.markdown("**Red flags**")
-            for rf in n["red_flags"]:
-                cites = " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
-                st.markdown(f"- {render_citations(rf['text'])} {cites}")
-            m1, m2 = st.columns(2)
-            with m1:
-                st.markdown("**Missing information**")
-                for t in n["missing_information"]:
-                    st.markdown(f"- {render_citations(t)}")
-            with m2:
-                st.markdown("**Suggested next steps**")
-                for t in n["next_steps"]:
-                    st.markdown(f"- {render_citations(t)}")
-        else:
-            st.warning("No narrative shown. Use the evidence facts above.")
-        errs = res.get("first_try_errors") or res.get("errors")
-        if errs:
-            with st.expander(f"Validator findings ({len(errs)})"):
-                for e in errs:
-                    st.markdown(f"- {e}")
-
-    # ---------- decision ----------
-    st.markdown("### Investigator decision")
-    with st.form(f"decision_{alert_id}", clear_on_submit=True):
-        note = st.text_area("Note (required)", placeholder="Why? What did you check?")
-        d1, d2, d3 = st.columns(3)
-        choice = None
-        if d1.form_submit_button("Escalate", use_container_width=True):
-            choice = "escalate"
-        if d2.form_submit_button("Close", use_container_width=True):
-            choice = "close"
-        if d3.form_submit_button("Need more info", use_container_width=True):
-            choice = "need_info"
-    if choice:
-        if not note.strip():
-            st.error("Please add a note: every decision needs a reason for the audit trail.")
-        else:
-            audit().append(alert_id, "investigator", "decision", {"decision": choice, "note": note.strip()},
-                           a["scorecard_version"])  # fmt: skip
-            st.success(f"Recorded: {choice}. Logged to the audit trail.")
-
-    with st.expander("Audit trail for this alert"):
-        evs = audit().events(alert_id)
-        if evs:
-            st.dataframe(
-                pl.DataFrame([{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"],
-                               "payload": e["payload_json"][:160]} for e in evs]),
-                hide_index=True, use_container_width=True,
-            )  # fmt: skip
-        else:
-            st.caption("No events yet.")
+        with st.expander("Audit trail for this alert"):
+            evs = audit().events(alert_id)
+            if evs:
+                st.dataframe(
+                    pl.DataFrame([{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"],
+                                   "payload": e["payload_json"][:160]} for e in evs]),
+                    hide_index=True, use_container_width=True,
+                )  # fmt: skip
+            else:
+                st.caption("No events yet.")
+    with tab_agent:
+        render_agent_tab(alert_id, CFG, model)

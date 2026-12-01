@@ -571,3 +571,22 @@ def resume_investigation(app, thread_id: str, decision: str, note: str) -> dict[
         Command(resume={"decision": decision, "note": note, "actor": "investigator"}),
         {"configurable": {"thread_id": thread_id}},
     )
+
+
+def stream_investigation(app, alert_id: str, run_id: str | None = None):
+    """Like start_investigation, but yields (node, update) as each node finishes (for a live UI timeline).
+
+    The first item is ("__thread__", thread_id); the graph then pauses at human_review.
+    """
+    run_id = run_id or uuid.uuid4().hex[:8]
+    thread_id = f"{alert_id}:{run_id}"
+    yield "__thread__", thread_id
+    inp = {"alert_id": alert_id, "run_id": run_id, "facts": [], "edges": [], "tool_log": [], "llm_log": []}
+    for chunk in app.stream(inp, {"configurable": {"thread_id": thread_id}}, stream_mode="updates"):
+        yield from chunk.items()
+
+
+def snapshot(app, thread_id: str) -> tuple[dict[str, Any], list[Any], tuple]:
+    """(state values, pending interrupt payloads, next nodes) for a thread: survives app reruns/restarts."""
+    s = app.get_state({"configurable": {"thread_id": thread_id}})
+    return s.values, [i.value for i in s.interrupts], s.next
