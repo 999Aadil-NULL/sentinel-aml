@@ -1,0 +1,132 @@
+"""Helpers for the investigator UI: queue queries (read-only, label-free), narrative cache,
+citation rendering and the money-flow picture. Kept out of the Streamlit file so they are testable.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+from typing import Any
+
+import duckdb
+import polars as pl
+
+from src.common import ROOT
+
+# Fixed, parameterised UI queries against the read-only evidence DB (which holds no labels).
+UI_QUERIES = {
+    "days": "SELECT DISTINCT day FROM alerts ORDER BY day",
+    "queue": """
+        SELECT alert_id, account_id, score, rules_fired, top_reason, reasons, max_usd
+        FROM alerts WHERE day = ?""",
+}
+ORDERS = {
+    "Scorecard": (["score", "max_usd", "alert_id"], [True, True, False]),
+    "Largest amount": (["max_usd", "alert_id"], [True, False]),
+}
+CACHE_PATH = ROOT / "data/narrative_cache.json"
+DEMO_RESULTS = ROOT / "results/demo_narratives.json"
+DEMO_LABELS = {  # neutral names: the UI never reveals ground truth
+    "high_score_true": "Demo 1 · high score",
+    "high_score_false": "Demo 2 · high score",
+    "low_score_false": "Demo 3 · low score",
+}
+
+
+def alert_days(con: duckdb.DuckDBPyConnection) -> list[str]:
+    return [str(r[0]) for r in con.execute(UI_QUERIES["days"]).fetchall()]
+
+
+def day_queue(con: duckdb.DuckDBPyConnection, day: str, order: str) -> pl.DataFrame:
+    cur = con.execute(UI_QUERIES["queue"], [day])
+    cols = [d[0] for d in cur.description]
+    df = pl.DataFrame(cur.fetchall(), schema=cols, orient="row")
+    cols, desc = ORDERS[order]
+    df = df.sort(cols, descending=desc).with_row_index("rank", offset=1)
+    return df.with_columns(pl.col("rules_fired").list.join(", ").alias("rules"))
+
+
+# ---------- narrative cache ----------
+def load_cache(path: Path = CACHE_PATH) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def save_cache(cache: dict[str, Any], path: Path = CACHE_PATH) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(cache, default=str), encoding="utf-8")
+
+
+def cache_key(alert_id: str, prompt_hash: str) -> str:
+    return f"{alert_id}::{prompt_hash}"
+
+
+def seed_cache_from_demo(cache: dict[str, Any], path: Path = DEMO_RESULTS) -> dict[str, Any]:
+    """Pre-load the committed demo narratives so the demo works even if the LLM is down."""
+    if not path.exists():
+        return cache
+    demo = json.loads(path.read_text(encoding="utf-8"))
+    for role in DEMO_LABELS:
+        res = (demo.get(role) or {}).get("result")
+        if res and res.get("status") in ("passed", "repaired", "blocked"):
+            cache.setdefault(cache_key(res["alert_id"], res["prompt_hash"]), res)
+    return cache
+
+
+# ---------- citations ----------
+_GROUP = re.compile(r"\[\s*(F\d+(?:\s*[,;]\s*F\d+)*)\s*\]")
+
+
+def render_citations(text: str) -> str:
+    """[F1] / [F1, F2] -> Streamlit badges, so every claim's source is visible."""
+
+    def rep(m: re.Match) -> str:
+        ids = re.split(r"\s*[,;]\s*", m.group(1))
+        return " ".join(f":blue-background[{i}]" for i in ids)
+
+    return _GROUP.sub(rep, text.replace("$", "\\$"))
+
+
+# ---------- money-flow picture ----------
+def short_id(account: str) -> str:
+    bank, _, acct = account.partition("_")
+    return f"{bank}_{acct[-4:]}" if acct else account
+
+
+def flow_figure(edges: list[dict[str, Any]], center: str):
+    """networkx -> matplotlib picture of the alerted account's 1-hop money flows (<= 30 edges)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    import networkx as nx
+
+    g = nx.DiGraph()
+    g.add_node(center)
+    for e in edges:
+        g.add_edge(e["src"], e["dst"], usd=e["usd"], n=e["n"])
+    senders = [n for n in g.nodes if n != center and g.has_edge(n, center)]
+    receivers = [n for n in g.nodes if n != center and n not in senders]
+    pos = {center: (0.0, 0.0)}
+    for xs, nodes in ((-1.0, senders), (1.0, receivers)):
+        for i, n in enumerate(nodes):
+            pos[n] = (xs, (i - (len(nodes) - 1) / 2) / max(len(nodes), 1) * 2)
+    fig, ax = plt.subplots(figsize=(7, max(3.0, 0.28 * max(len(senders), len(receivers), 1) + 2)))
+    usd = [g.edges[e]["usd"] for e in g.edges] or [1]
+    lo, hi = math.log10(max(min(usd), 1)), math.log10(max(max(usd), 1))
+    widths = [
+        0.8 + 3.2 * ((math.log10(max(g.edges[e]["usd"], 1)) - lo) / (hi - lo) if hi > lo else 0.5)
+        for e in g.edges
+    ]
+    colors = ["#2b7bba" if e[1] == center else "#d9822b" for e in g.edges]
+    nx.draw_networkx_edges(g, pos, ax=ax, width=widths, edge_color=colors, arrowsize=10, alpha=0.8,
+                           connectionstyle="arc3,rad=0.05")  # fmt: skip
+    nx.draw_networkx_nodes(g, pos, ax=ax, nodelist=[center], node_color="#c0392b", node_size=500)
+    nx.draw_networkx_nodes(g, pos, ax=ax, nodelist=senders + receivers, node_color="#95a5a6", node_size=120)
+    nx.draw_networkx_labels(g, pos, ax=ax, labels={n: short_id(n) for n in g.nodes}, font_size=7)
+    title = f"Money flow, {short_id(center)} (yesterday + today; blue = in, orange = out; width ~ log USD)"
+    ax.set_title(title, fontsize=9)
+    ax.axis("off")
+    fig.tight_layout()
+    return fig

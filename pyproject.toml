@@ -36,3 +36,4 @@ pythonpath = ["."]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["E501"]
+"app/**" = ["E501"]  # Streamlit layout code
