@@ -98,6 +98,38 @@ def render_citations(text: str) -> str:
     return _GROUP.sub(rep, text.replace("$", "\\$"))
 
 
+_T_GROUP = re.compile(r"\[\s*(T\d{2}(?:\s*[,;]\s*T\d{2})*)\s*\]")
+
+
+def render_citations_v2(text: str) -> str:
+    """[F#] fact citations (blue) and [T#] typology citations (violet) as badges."""
+
+    def rep(m: re.Match) -> str:
+        return " ".join(f":violet-background[{i}]" for i in re.split(r"\s*[,;]\s*", m.group(1)))
+
+    return _T_GROUP.sub(rep, render_citations(text))
+
+
+def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()) -> list[dict[str, Any]]:
+    """Each evidence requirement of a typology with its value in the facts and whether it holds."""
+    from src.typology.check import OPS
+
+    vals = {f.id: f.values for f in facts}
+    rows = [
+        {"requirement": f"needs {e} evidence", "value": "available" if e in available else "missing",
+         "ok": e in available}
+        for e in t.requires_evidence
+    ]  # fmt: skip
+    for r in t.evidence_requirements:
+        v = vals.get(r.fact, {}).get(r.value)
+        rows.append({
+            "requirement": f"{r.fact}.{r.value} {r.op} {r.threshold:g}",
+            "value": "not in facts" if v is None else f"{float(v):,g}",
+            "ok": v is not None and OPS[r.op](float(v), r.threshold),
+        })  # fmt: skip
+    return rows
+
+
 def facts_markdown(facts: list[Any]) -> str:
     """Evidence facts as a markdown table: long fact text wraps instead of being cut off."""
 
