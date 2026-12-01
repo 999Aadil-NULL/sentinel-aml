@@ -18,7 +18,7 @@ sources:
 - title: Altman et al. (2023), Realistic Synthetic Financial Transactions for Anti-Money Laundering Models (NeurIPS
     Datasets and Benchmarks), Section 3.2 and Figure 2
   url: https://arxiv.org/abs/2306.16424
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T06 Bipartite (many-to-many)

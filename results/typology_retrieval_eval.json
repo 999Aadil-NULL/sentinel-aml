@@ -1,0 +1,923 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T01:59:27",
+    "git_sha": "45ea5a4",
+    "config_sha256": "5975b1ea644a",
+    "config": {
+      "mode": "v1",
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.1",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      },
+      "peers": {
+        "sample_size": 100000,
+        "seed": 42,
+        "k_grid": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          16
+        ],
+        "window_days": 7,
+        "min_active_days": 2,
+        "ratio_cap": 10,
+        "points": {
+          "p99": 3,
+          "p95": 2,
+          "p90": 1
+        }
+      }
+    }
+  },
+  "n_queries": 30,
+  "methods": {
+    "bm25": {
+      "hit@1": 0.8667,
+      "hit@3": 1.0,
+      "hits@1": 26,
+      "hits@3": 30
+    },
+    "dense": {
+      "hit@1": 0.6667,
+      "hit@3": 0.9,
+      "hits@1": 20,
+      "hits@3": 27
+    },
+    "hybrid": {
+      "hit@1": 0.8,
+      "hit@3": 0.9333,
+      "hits@1": 24,
+      "hits@3": 28
+    },
+    "hybrid_rerank": {
+      "hit@1": 0.9,
+      "hit@3": 1.0,
+      "hits@1": 27,
+      "hits@3": 30
+    }
+  },
+  "queries": [
+    {
+      "q": "fan-in many distinct senders 25 at 18 banks; few receivers 1",
+      "expected": [
+        "T01",
+        "T11"
+      ],
+      "bm25": [
+        "T11",
+        "T01",
+        "T02"
+      ],
+      "dense": [
+        "T02",
+        "T01",
+        "T03"
+      ],
+      "hybrid": [
+        "T02",
+        "T01",
+        "T03"
+      ],
+      "hybrid_rerank": [
+        "T11",
+        "T01",
+        "T03"
+      ]
+    },
+    {
+      "q": "many distinct senders 40 in one day; outflows 5% of inflows; money collected and kept",
+      "expected": [
+        "T01"
+      ],
+      "bm25": [
+        "T01",
+        "T03",
+        "T02"
+      ],
+      "dense": [
+        "T01",
+        "T03",
+        "T02"
+      ],
+      "hybrid": [
+        "T01",
+        "T03",
+        "T02"
+      ],
+      "hybrid_rerank": [
+        "T01",
+        "T03",
+        "T02"
+      ]
+    },
+    {
+      "q": "incoming transfers from 12 different accounts at 9 banks, similar small amounts, burst of payments",
+      "expected": [
+        "T01"
+      ],
+      "bm25": [
+        "T01",
+        "T11",
+        "T02"
+      ],
+      "dense": [
+        "T02",
+        "T10",
+        "T01"
+      ],
+      "hybrid": [
+        "T10",
+        "T11",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T01",
+        "T02",
+        "T11"
+      ]
+    },
+    {
+      "q": "fan-out many distinct receivers 30 at 20 banks; few senders 1",
+      "expected": [
+        "T02"
+      ],
+      "bm25": [
+        "T11",
+        "T02",
+        "T01"
+      ],
+      "dense": [
+        "T02",
+        "T01",
+        "T03"
+      ],
+      "hybrid": [
+        "T02",
+        "T01",
+        "T03"
+      ],
+      "hybrid_rerank": [
+        "T11",
+        "T02",
+        "T01"
+      ]
+    },
+    {
+      "q": "one account pays 50 different accounts the same day, similar round amounts",
+      "expected": [
+        "T02"
+      ],
+      "bm25": [
+        "T02",
+        "T06",
+        "T01"
+      ],
+      "dense": [
+        "T11",
+        "T07",
+        "T04"
+      ],
+      "hybrid": [
+        "T06",
+        "T04",
+        "T05"
+      ],
+      "hybrid_rerank": [
+        "T02",
+        "T04",
+        "T01"
+      ]
+    },
+    {
+      "q": "outgoing transfers to 15 new counterparties; large sum broken into many smaller payments",
+      "expected": [
+        "T02"
+      ],
+      "bm25": [
+        "T02",
+        "T11",
+        "T10"
+      ],
+      "dense": [
+        "T10",
+        "T02",
+        "T06"
+      ],
+      "hybrid": [
+        "T02",
+        "T10",
+        "T11"
+      ],
+      "hybrid_rerank": [
+        "T02",
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "q": "many distinct senders 20 and many distinct receivers 18; outflows 97% of inflows within two days",
+      "expected": [
+        "T03"
+      ],
+      "bm25": [
+        "T03",
+        "T10",
+        "T01"
+      ],
+      "dense": [
+        "T03",
+        "T10",
+        "T02"
+      ],
+      "hybrid": [
+        "T03",
+        "T10",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T10",
+        "T03",
+        "T01"
+      ]
+    },
+    {
+      "q": "hub account collects from many accounts and redistributes to many accounts, little balance left",
+      "expected": [
+        "T03"
+      ],
+      "bm25": [
+        "T03",
+        "T02",
+        "T01"
+      ],
+      "dense": [
+        "T03",
+        "T11",
+        "T02"
+      ],
+      "hybrid": [
+        "T03",
+        "T11",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T03",
+        "T02",
+        "T11"
+      ]
+    },
+    {
+      "q": "receivers of this account all pay the same onward account; split then recombined",
+      "expected": [
+        "T04"
+      ],
+      "bm25": [
+        "T04",
+        "T07",
+        "T06"
+      ],
+      "dense": [
+        "T04",
+        "T07",
+        "T02"
+      ],
+      "hybrid": [
+        "T04",
+        "T07",
+        "T03"
+      ],
+      "hybrid_rerank": [
+        "T04",
+        "T07",
+        "T05"
+      ]
+    },
+    {
+      "q": "funds sent to 4 intermediaries which converge on one destination account",
+      "expected": [
+        "T04"
+      ],
+      "bm25": [
+        "T04",
+        "T03",
+        "T01"
+      ],
+      "dense": [
+        "T11",
+        "T10",
+        "T03"
+      ],
+      "hybrid": [
+        "T10",
+        "T11",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T04",
+        "T03",
+        "T01"
+      ]
+    },
+    {
+      "q": "money returns to the originating account after passing through two other accounts",
+      "expected": [
+        "T05"
+      ],
+      "bm25": [
+        "T05",
+        "T08",
+        "T10"
+      ],
+      "dense": [
+        "T10",
+        "T05",
+        "T02"
+      ],
+      "hybrid": [
+        "T10",
+        "T05",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T05",
+        "T10",
+        "T11"
+      ]
+    },
+    {
+      "q": "round trip: onward payments from receivers come back to this account, slightly smaller amounts",
+      "expected": [
+        "T05"
+      ],
+      "bm25": [
+        "T05",
+        "T02",
+        "T04"
+      ],
+      "dense": [
+        "T05",
+        "T04",
+        "T10"
+      ],
+      "hybrid": [
+        "T05",
+        "T04",
+        "T10"
+      ],
+      "hybrid_rerank": [
+        "T05",
+        "T11",
+        "T04"
+      ]
+    },
+    {
+      "q": "set of input accounts pays a set of output accounts controlled by the same party",
+      "expected": [
+        "T06"
+      ],
+      "bm25": [
+        "T06",
+        "T08",
+        "T07"
+      ],
+      "dense": [
+        "T06",
+        "T01",
+        "T02"
+      ],
+      "hybrid": [
+        "T06",
+        "T07",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T06",
+        "T08",
+        "T07"
+      ]
+    },
+    {
+      "q": "many-to-many transfers among a group of related accounts",
+      "expected": [
+        "T06",
+        "T07"
+      ],
+      "bm25": [
+        "T06",
+        "T12",
+        "T11"
+      ],
+      "dense": [
+        "T06",
+        "T02",
+        "T01"
+      ],
+      "hybrid": [
+        "T06",
+        "T07",
+        "T11"
+      ],
+      "hybrid_rerank": [
+        "T06",
+        "T02",
+        "T01"
+      ]
+    },
+    {
+      "q": "receivers pay on to a further layer of accounts; middle layer between inputs and outputs",
+      "expected": [
+        "T07"
+      ],
+      "bm25": [
+        "T07",
+        "T04",
+        "T09"
+      ],
+      "dense": [
+        "T07",
+        "T02",
+        "T06"
+      ],
+      "hybrid": [
+        "T07",
+        "T04",
+        "T06"
+      ],
+      "hybrid_rerank": [
+        "T07",
+        "T06",
+        "T04"
+      ]
+    },
+    {
+      "q": "multi-layer transfers adding distance from the source",
+      "expected": [
+        "T07",
+        "T08"
+      ],
+      "bm25": [
+        "T07",
+        "T11",
+        "T04"
+      ],
+      "dense": [
+        "T07",
+        "T08",
+        "T06"
+      ],
+      "hybrid": [
+        "T07",
+        "T08",
+        "T03"
+      ],
+      "hybrid_rerank": [
+        "T07",
+        "T03",
+        "T06"
+      ]
+    },
+    {
+      "q": "chain of hops through accounts without returning to the start, similar amounts each hop",
+      "expected": [
+        "T08"
+      ],
+      "bm25": [
+        "T08",
+        "T07",
+        "T05"
+      ],
+      "dense": [
+        "T08",
+        "T05",
+        "T04"
+      ],
+      "hybrid": [
+        "T08",
+        "T05",
+        "T07"
+      ],
+      "hybrid_rerank": [
+        "T08",
+        "T05",
+        "T10"
+      ]
+    },
+    {
+      "q": "random walk of funds across accounts the launderer controls",
+      "expected": [
+        "T08"
+      ],
+      "bm25": [
+        "T08",
+        "T01",
+        "T06"
+      ],
+      "dense": [
+        "T08",
+        "T02",
+        "T10"
+      ],
+      "hybrid": [
+        "T08",
+        "T10",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T08",
+        "T10",
+        "T01"
+      ]
+    },
+    {
+      "q": "several cash deposits of 9,500 USD just below the 10,000 USD reporting threshold",
+      "expected": [
+        "T09"
+      ],
+      "bm25": [
+        "T09",
+        "T11",
+        "T04"
+      ],
+      "dense": [
+        "T09",
+        "T10",
+        "T12"
+      ],
+      "hybrid": [
+        "T09",
+        "T11",
+        "T10"
+      ],
+      "hybrid_rerank": [
+        "T09",
+        "T11",
+        "T10"
+      ]
+    },
+    {
+      "q": "amounts split to stay under the reporting threshold across branches and people",
+      "expected": [
+        "T09"
+      ],
+      "bm25": [
+        "T09",
+        "T04",
+        "T06"
+      ],
+      "dense": [
+        "T09",
+        "T03",
+        "T04"
+      ],
+      "hybrid": [
+        "T09",
+        "T06",
+        "T04"
+      ],
+      "hybrid_rerank": [
+        "T09",
+        "T01",
+        "T03"
+      ]
+    },
+    {
+      "q": "outflows 98% of inflows within two days, money in and out quickly, pass-through",
+      "expected": [
+        "T10"
+      ],
+      "bm25": [
+        "T10",
+        "T03",
+        "T06"
+      ],
+      "dense": [
+        "T10",
+        "T03",
+        "T05"
+      ],
+      "hybrid": [
+        "T10",
+        "T03",
+        "T02"
+      ],
+      "hybrid_rerank": [
+        "T10",
+        "T03",
+        "T11"
+      ]
+    },
+    {
+      "q": "account holds almost no balance; 2,000,000 USD received and sent on the next day",
+      "expected": [
+        "T10"
+      ],
+      "bm25": [
+        "T09",
+        "T10",
+        "T03"
+      ],
+      "dense": [
+        "T05",
+        "T10",
+        "T02"
+      ],
+      "hybrid": [
+        "T10",
+        "T09",
+        "T11"
+      ],
+      "hybrid_rerank": [
+        "T10",
+        "T03",
+        "T01"
+      ]
+    },
+    {
+      "q": "conduit account: incoming wire then immediate outgoing transfers to different parties",
+      "expected": [
+        "T10"
+      ],
+      "bm25": [
+        "T10",
+        "T11",
+        "T01"
+      ],
+      "dense": [
+        "T10",
+        "T01",
+        "T02"
+      ],
+      "hybrid": [
+        "T10",
+        "T01",
+        "T11"
+      ],
+      "hybrid_rerank": [
+        "T10",
+        "T11",
+        "T07"
+      ]
+    },
+    {
+      "q": "many sources in at several banks, few large payments out to 2 receivers",
+      "expected": [
+        "T11",
+        "T01"
+      ],
+      "bm25": [
+        "T11",
+        "T03",
+        "T02"
+      ],
+      "dense": [
+        "T02",
+        "T03",
+        "T10"
+      ],
+      "hybrid": [
+        "T11",
+        "T02",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T11",
+        "T02",
+        "T01"
+      ]
+    },
+    {
+      "q": "deposits from many unrelated individuals, withdrawn in a few large amounts",
+      "expected": [
+        "T11"
+      ],
+      "bm25": [
+        "T11",
+        "T02",
+        "T03"
+      ],
+      "dense": [
+        "T06",
+        "T07",
+        "T11"
+      ],
+      "hybrid": [
+        "T11",
+        "T06",
+        "T10"
+      ],
+      "hybrid_rerank": [
+        "T11",
+        "T02",
+        "T10"
+      ]
+    },
+    {
+      "q": "Bitcoin high-risk payment format 300 transactions, virtual assets",
+      "expected": [
+        "T12"
+      ],
+      "bm25": [
+        "T12",
+        "T09",
+        "T01"
+      ],
+      "dense": [
+        "T12",
+        "T09",
+        "T08"
+      ],
+      "hybrid": [
+        "T12",
+        "T09",
+        "T03"
+      ],
+      "hybrid_rerank": [
+        "T12",
+        "T09",
+        "T01"
+      ]
+    },
+    {
+      "q": "conversion between bitcoin and other payment formats; crypto exchange activity",
+      "expected": [
+        "T12"
+      ],
+      "bm25": [
+        "T12",
+        "T04",
+        "T06"
+      ],
+      "dense": [
+        "T12",
+        "T06",
+        "T07"
+      ],
+      "hybrid": [
+        "T12",
+        "T06",
+        "T09"
+      ],
+      "hybrid_rerank": [
+        "T12",
+        "T10",
+        "T06"
+      ]
+    },
+    {
+      "q": "fan-out many distinct receivers 400 at 30 banks; Bitcoin high-risk payment format 900 transactions",
+      "expected": [
+        "T02",
+        "T12"
+      ],
+      "bm25": [
+        "T12",
+        "T02",
+        "T11"
+      ],
+      "dense": [
+        "T12",
+        "T02",
+        "T01"
+      ],
+      "hybrid": [
+        "T02",
+        "T12",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T02",
+        "T12",
+        "T03"
+      ]
+    },
+    {
+      "q": "fan-in many distinct senders 60; outflows 4 times inflows, funds did not pass through",
+      "expected": [
+        "T01"
+      ],
+      "bm25": [
+        "T10",
+        "T03",
+        "T01"
+      ],
+      "dense": [
+        "T03",
+        "T01",
+        "T02"
+      ],
+      "hybrid": [
+        "T03",
+        "T10",
+        "T01"
+      ],
+      "hybrid_rerank": [
+        "T03",
+        "T10",
+        "T01"
+      ]
+    },
+    {
+      "q": "few senders 1; fan-out many distinct receivers 9 at 9 banks; 12 outgoing transfers",
+      "expected": [
+        "T02"
+      ],
+      "bm25": [
+        "T11",
+        "T02",
+        "T01"
+      ],
+      "dense": [
+        "T02",
+        "T01",
+        "T03"
+      ],
+      "hybrid": [
+        "T02",
+        "T01",
+        "T11"
+      ],
+      "hybrid_rerank": [
+        "T02",
+        "T11",
+        "T03"
+      ]
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-# Typology library (V2_PLAN §3) — DRAFT, pending human review
+# Typology library (V2_PLAN §3) — reviewed and approved 2026-12-02
 
 Written in our own words from public guidance (no copied text). Not derived from this dataset's labels.
 Each file: YAML front-matter + body (definition, red flags, what weakens it, what to check next).

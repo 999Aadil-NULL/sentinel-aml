@@ -1,0 +1,63 @@
+# 30 hand-written fact-pattern queries -> expected typology ids (V2_PLAN §3 retrieval eval).
+# Written from the typology definitions, not from this dataset's labels. `expected` lists every id that
+# counts as a correct answer; hit@k = any expected id in the top k.
+- q: "fan-in many distinct senders 25 at 18 banks; few receivers 1"
+  expected: [T01, T11]
+- q: "many distinct senders 40 in one day; outflows 5% of inflows; money collected and kept"
+  expected: [T01]
+- q: "incoming transfers from 12 different accounts at 9 banks, similar small amounts, burst of payments"
+  expected: [T01]
+- q: "fan-out many distinct receivers 30 at 20 banks; few senders 1"
+  expected: [T02]
+- q: "one account pays 50 different accounts the same day, similar round amounts"
+  expected: [T02]
+- q: "outgoing transfers to 15 new counterparties; large sum broken into many smaller payments"
+  expected: [T02]
+- q: "many distinct senders 20 and many distinct receivers 18; outflows 97% of inflows within two days"
+  expected: [T03]
+- q: "hub account collects from many accounts and redistributes to many accounts, little balance left"
+  expected: [T03]
+- q: "receivers of this account all pay the same onward account; split then recombined"
+  expected: [T04]
+- q: "funds sent to 4 intermediaries which converge on one destination account"
+  expected: [T04]
+- q: "money returns to the originating account after passing through two other accounts"
+  expected: [T05]
+- q: "round trip: onward payments from receivers come back to this account, slightly smaller amounts"
+  expected: [T05]
+- q: "set of input accounts pays a set of output accounts controlled by the same party"
+  expected: [T06]
+- q: "many-to-many transfers among a group of related accounts"
+  expected: [T06, T07]
+- q: "receivers pay on to a further layer of accounts; middle layer between inputs and outputs"
+  expected: [T07]
+- q: "multi-layer transfers adding distance from the source"
+  expected: [T07, T08]
+- q: "chain of hops through accounts without returning to the start, similar amounts each hop"
+  expected: [T08]
+- q: "random walk of funds across accounts the launderer controls"
+  expected: [T08]
+- q: "several cash deposits of 9,500 USD just below the 10,000 USD reporting threshold"
+  expected: [T09]
+- q: "amounts split to stay under the reporting threshold across branches and people"
+  expected: [T09]
+- q: "outflows 98% of inflows within two days, money in and out quickly, pass-through"
+  expected: [T10]
+- q: "account holds almost no balance; 2,000,000 USD received and sent on the next day"
+  expected: [T10]
+- q: "conduit account: incoming wire then immediate outgoing transfers to different parties"
+  expected: [T10]
+- q: "many sources in at several banks, few large payments out to 2 receivers"
+  expected: [T11, T01]
+- q: "deposits from many unrelated individuals, withdrawn in a few large amounts"
+  expected: [T11]
+- q: "Bitcoin high-risk payment format 300 transactions, virtual assets"
+  expected: [T12]
+- q: "conversion between bitcoin and other payment formats; crypto exchange activity"
+  expected: [T12]
+- q: "fan-out many distinct receivers 400 at 30 banks; Bitcoin high-risk payment format 900 transactions"
+  expected: [T02, T12]
+- q: "fan-in many distinct senders 60; outflows 4 times inflows, funds did not pass through"
+  expected: [T01]
+- q: "few senders 1; fan-out many distinct receivers 9 at 9 banks; 12 outgoing transfers"
+  expected: [T02]

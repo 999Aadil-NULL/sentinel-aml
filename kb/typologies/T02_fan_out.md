@@ -23,7 +23,7 @@ sources:
   url: https://bsaaml.ffiec.gov/manual/Appendices/07
 - title: FATF (2018), Professional Money Laundering
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T02 Fan-out (dispersal)

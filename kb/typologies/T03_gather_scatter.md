@@ -26,7 +26,7 @@ sources:
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
 - title: 'FFIEC BSA/AML Examination Manual, Appendix F: Money Laundering and Terrorist Financing Red Flags'
   url: https://bsaaml.ffiec.gov/manual/Appendices/07
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T03 Gather-scatter (collect then disperse)

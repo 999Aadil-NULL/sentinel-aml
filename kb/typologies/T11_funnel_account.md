@@ -23,7 +23,7 @@ sources:
   url: https://www.fincen.gov/resources/advisories/fincen-advisory-fin-2014-a005
 - title: 'FFIEC BSA/AML Examination Manual, Appendix F: Money Laundering and Terrorist Financing Red Flags'
   url: https://bsaaml.ffiec.gov/manual/Appendices/07
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T11 Funnel account

@@ -13,7 +13,7 @@ requires_evidence: []
 sources:
 - title: FATF (2020), Virtual Assets Red Flag Indicators of Money Laundering and Terrorist Financing
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Virtual-assets-red-flag-indicators.html
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T12 High-risk payment format use (virtual assets)

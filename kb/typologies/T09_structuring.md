@@ -14,7 +14,7 @@ requires_evidence:
 sources:
 - title: 'FFIEC BSA/AML Examination Manual, Appendix F: Money Laundering and Terrorist Financing Red Flags'
   url: https://bsaaml.ffiec.gov/manual/Appendices/07
-status: draft
+status: approved  # reviewed 2026-12-02
 ---
 
 # T09 Structuring (threshold avoidance)
