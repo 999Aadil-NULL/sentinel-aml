@@ -94,7 +94,8 @@ def test_evidence_facts_values(ev):
 def test_every_number_in_fact_text_is_in_its_values(ev):
     """The validator relies on this: a fact never prints a number it doesn't carry."""
     for f in ev.facts:
-        assert validate({"summary": f.text + f" [{f.id}]", "red_flags": []}, ev.facts) == [], f.id
+        errs = validate({"summary": f.text + f" [{f.id}]", "red_flags": []}, ev.facts)
+        assert not [e for e in errs if "does not match" in e], (f.id, errs)  # key-figure checks aside
 
 
 def test_prompt_contains_no_reason_numbers_or_labels(ev):
@@ -175,8 +176,11 @@ def test_extract_numbers_ignores_ids_dates_rules():
 
 # ---------- narrative flow with FakeLLM ----------
 def _narr_for(ev, summary_num="38,000"):
+    f6 = {f.id: f for f in ev.facts}["F6"].values  # key figures (F1 totals, F6 score/rank) must be stated
     return json.dumps({
-        "summary": f"Account received 4 transfers totalling {summary_num} USD [F1] and sent 95% of inflows on [F3].",
+        "summary": f"Account received 4 transfers totalling {summary_num} USD and sent 2 transfers totalling "
+                   f"36,000 USD [F1]; 95% of inflows were sent on [F3]. Risk score {f6['score']}/100, "
+                   f"rank {f6['rank_in_day']:,.0f} of {f6['alerts_in_day']:,.0f} alerts [F6].",
         "possible_typology": "pass-through/layering",
         "red_flags": [{"text": "4 distinct senders in one day", "fact_ids": ["F2"]}],
         "missing_information": ["KYC profile"],
@@ -247,5 +251,7 @@ def test_validator_flags_uncited_summary_with_numbers():
     n = good()
     n["summary"] = "The account received 14 transfers totalling 182,340 USD."
     assert "summary: no fact cited" in validate(n, FACTS)
-    n["summary"] = "Insufficient evidence to describe a pattern."  # no numbers, no citation: allowed
-    assert validate(n, FACTS) == []
+    n["summary"] = "Insufficient evidence to describe a pattern."  # no numbers: the citation rule doesn't fire
+    errs = validate(n, FACTS)
+    assert "summary: no fact cited" not in errs
+    assert any("missing key figure F1 in_usd" in e for e in errs)  # but prompt v2 requires the key figures

@@ -1,0 +1,489 @@
+{
+  "meta": {
+    "generated_at": "2026-12-01T18:10:28",
+    "git_sha": "4467121",
+    "config_sha256": "a4b9f4e08e6d",
+    "config": {
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.0",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      }
+    }
+  },
+  "model": "gemini-3.5-flash-lite",
+  "prompt_hash": "fa610b68235a",
+  "sample_rule": "10 true + 10 false report-day alerts, evenly spaced by score",
+  "revalidated_with_current_validator": true,
+  "n_sampled": 20,
+  "n_answered": 19,
+  "n_unavailable": 1,
+  "status_counts": {
+    "passed": 17,
+    "repaired": 2,
+    "blocked": 0
+  },
+  "first_try_pass_rate": 0.8947,
+  "pass_rate_after_repair": 1.0,
+  "blocked_rate": 0.0,
+  "first_try_numeric_error_rate": 0.0526,
+  "first_try_citation_error_rate": 0.0526,
+  "first_try_banned_phrase_rate": 0.0,
+  "first_try_format_error_rate": 0.0526,
+  "shown_numeric_error_rate": 0.0,
+  "shown_citation_error_rate": 0.0,
+  "latency_s": {
+    "mean": 4.07,
+    "median": 2.01,
+    "max": 34.68
+  },
+  "tokens_mean": {
+    "input": 1033,
+    "output": 480
+  },
+  "attempts_mean": 1.11,
+  "by_label": {
+    "true": {
+      "n": 10,
+      "first_try_pass_rate": 0.9,
+      "blocked_rate": 0.0,
+      "typology": {
+        "unclear": 2,
+        "fan-in": 4,
+        "fan-out": 4
+      }
+    },
+    "false": {
+      "n": 9,
+      "first_try_pass_rate": 0.8889,
+      "blocked_rate": 0.0,
+      "typology": {
+        "fan-in": 3,
+        "pass-through/layering": 2,
+        "fan-out": 4
+      }
+    }
+  },
+  "alerts": [
+    {
+      "alert_id": "2022-09-10|215803_8079B1920",
+      "label": 1,
+      "score": 11.1,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "unclear",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.15,
+      "input_tokens": 819,
+      "output_tokens": 461,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-10, account 215803_8079B1920 received 1 transfers totalling 26,373,837 USD from 1 distinct account at 1 bank and sent 1 transfers totalling 31,259 USD to 1 distinct account at 1 bank [F1, F2]. Over 2022-09-09 and 2022-09-10, total inflows were 26,374,248 USD and outflows were 31,259 USD, with outflows equating to 0% of inflows [F3]. Transactions were conducted via ACH, with no currency changes or high-risk formats used [F4]. The account was not alerted on any of the previous 3 days [F5]. The risk score is 11.1/100 and it ranked 863 of 864 alerts for the day, firing rule R1_LARGE [F6].\",\n  \"possible_typology\": \"unclear\",\n  \"red_flags\": [\n    {\n      \"text\": \"The account received a large transfer totalling 26,373,837 USD while sending significantly lower outflows of 31,259 USD over the period.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F3\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Complete customer profile and KYC documentation\",\n    \"Expected account activity and business purpose\",\n    \"Source of funds documentation for the large inflow\",\n    \"Relationship between the sender and receiver accounts\"\n  ],\n  \"next_steps\": [\n    \"Review the KYC and onboarding file for the account holder\",\n    \"Examine the business rationale for the high volume of incoming funds\",\n    \"Analyze the counterparty details for both the incoming and outgoing transactions\",\n    \"Determine if the activity aligns with the customer's stated profile\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-07|11471_8114AB4A0",
+      "label": 1,
+      "score": 22.2,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.9,
+      "input_tokens": 811,
+      "output_tokens": 297,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-07, account 11471_8114AB4A0 received 9 transfers totalling 21,665 USD from 8 distinct accounts at 8 banks and sent 0 transfers [F1, F2]. Over 2022-09-06 and 2022-09-07, inflows reached 21,929 USD with outflows at 0 USD [F3]. The payment formats included 7 ACH, 1 Cheque, and 1 Credit Card, with no currency changes or high-risk formats used [F4]. The alert triggered under rules R3_FANIN with a risk score of 22.2/100 [F6].\", \"possible_typology\": \"fan-in\", \"red_flags\": [{\"text\": \"Account 11471_8114AB4A0 received multiple transfers from numerous distinct accounts and banks with no outgoing transfers.\", \"fact_ids\": [\"F1\", \"F2\", \"F3\"]}], \"missing_information\": [\"Customer profile\", \"Know Your Customer (KYC) documentation\", \"Expected account activity\"], \"next_steps\": [\"Review customer profile and KYC records\", \"Compare transaction volumes against expected activity\", \"Examine the source accounts for potential relationships\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|118_8122CAFE0",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.53,
+      "input_tokens": 801,
+      "output_tokens": 397,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-09, account 118_8122CAFE0 received 17 transfers totaling 35,286 USD from 17 distinct accounts at 12 banks, while sending 0 transfers totaling 0 USD [F1, F2]. Over 2022-09-08 and 2022-09-09, inflows remained at 35,286 USD and outflows at 0 USD, representing 0% of inflows [F3]. Transactions utilized ACH and Cheque formats without currency changes or high-risk formats [F4]. The account had 0 alerts on the previous 3 days [F5] and a risk score of 27.8/100, ranking 1,633 of 3,771 alerts, triggering rule R3_FANIN [F6]. This pattern may indicate fan-in activity warrants review [F1, F6].\",\n  \"possible_typology\": \"fan-in\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received multiple inflows from 17 distinct accounts at 12 banks with no corresponding outflows, matching a fan-in pattern.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\",\n        \"F3\",\n        \"F6\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile\",\n    \"KYC documentation\",\n    \"Expected activity\"\n  ],\n  \"next_steps\": [\n    \"Review customer profile and KYC documentation\",\n    \"Verify expected activity against incoming transaction volume\",\n    \"Analyze the source accounts for any known risks\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|212204_80C4D6180",
+      "label": 1,
+      "score": 27.8,
+      "status": "repaired",
+      "attempts": 2,
+      "typology": "fan-in",
+      "first_try_errors": [
+        "summary: 122 words (max 120)"
+      ],
+      "errors": [],
+      "latency_s": 4.72,
+      "input_tokens": 2128,
+      "output_tokens": 794,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-09, account 212204_80C4D6180 received 42 transfers totalling 116,580 USD and sent 0 transfers totalling 0 USD [F1]. These inflows originated from 42 distinct accounts at 29 banks, with outflows going to 0 distinct accounts at 0 banks [F2]. Over 2022-09-08 and 2022-09-09, inflows reached 116,580 USD and outflows were 0 USD, representing an outflow percentage of 0% of inflows [F3]. Payment formats included 41 ACH transfers and 1 Cheque, with no currency changes or high-risk formats used [F4]. The account was not alerted on any of the previous 3 days [F5]. The risk score was 27.8/100, ranking 1,529 of 3,771 alerts, and fired rule R3_FANIN [F6]. This pattern of multiple inflows and zero outflows may indicate a fan-in typology warrants review.\",\n  \"possible_typology\": \"fan-in\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received 42 transfers totalling 116,580 USD from 42 distinct accounts at 29 banks with 0 outflows.\",\n      \"fact_ids\": [\"F1\", \"F2\", \"F3\"]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and know-your-customer documentation\",\n    \"Expected account activity and business purpose\",\n    \"Source of funds and relationship between the account holder and the 42 sending parties\"\n  ],\n  \"next_steps\": [\n    \"Review customer KYC file to understand the nature of the business\",\n    \"Analyze the expected versus actual transaction volume\",\n    \"Examine the relationship between the account holder and the sending accounts\"\n  ]\n}",
+        "{\"summary\": \"On 2022-09-09, account 212204_80C4D6180 received 42 transfers totalling 116,580 USD and sent 0 transfers totalling 0 USD [F1]. Inflows came from 42 distinct accounts at 29 banks [F2]. Over 2022-09-08 and 2022-09-09, inflows were 116,580 USD and outflows 0 USD [F3]. Payment formats included 41 ACH transfers and 1 Cheque, with no currency changes [F4]. The account had a risk score of 27.8/100 and fired rule R3_FANIN [F6]. This pattern may indicate a fan-in typology and warrants review.\", \"possible_typology\": \"fan-in\", \"red_flags\": [{\"text\": \"Account received 42 transfers totalling 116,580 USD from 42 distinct accounts at 29 banks with 0 outflows.\", \"fact_ids\": [\"F1\", \"F2\", \"F3\"]}], \"missing_information\": [\"Customer profile and know-your-customer documentation\", \"Expected account activity and business purpose\", \"Source of funds and relationship between the account holder and the sending parties\"], \"next_steps\": [\"Review customer KYC file to understand the nature of the business\", \"Analyze the expected versus actual transaction volume\", \"Examine the relationship between the account holder and the sending accounts\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-07|118_8000E0CA0",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.01,
+      "input_tokens": 867,
+      "output_tokens": 478,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-07, account 118_8000E0CA0 received 1 transfers totalling 3,038 USD and sent 17 transfers totalling 148,340 USD [F1]. Inflows came from 1 distinct accounts at 1 banks, while outflows went to 8 distinct accounts at 7 banks [F2]. Over 2022-09-06 and 2022-09-07, inflows were 3,038 USD and outflows 296,680 USD [F3]. The account triggered rule R4_FANOUT on 2022-09-05, 2022-09-06, and 2022-09-07 [F1, F5]. The risk score was 27.8/100 and it ranked 860 of 2,345 alerts [F6].\", \"possible_typology\": \"fan-out\", \"red_flags\": [{\"text\": \"Account 118_8000E0CA0 sent 17 transfers totalling 148,340 USD to 8 distinct accounts at 7 banks while receiving only 3,038 USD from 1 source on 2022-09-07.\", \"fact_ids\": [\"F1\", \"F2\"]}, {\"text\": \"Over 2022-09-06 and 2022-09-07, outflows reached 296,680 USD compared to 3,038 USD in inflows.\", \"fact_ids\": [\"F3\"]}, {\"text\": \"The account triggered rule R4_FANOUT repeatedly across multiple days.\", \"fact_ids\": [\"F5\", \"F6\"]}], \"missing_information\": [\"Customer profile and KYC documentation\", \"Expected activity and business purpose for the account\", \"Source of funds for the high outbound volume\"], \"next_steps\": [\"Review customer KYC profile\", \"Compare transaction volumes against expected activity\", \"Analyze counterparty details for outbound transfers\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-07|17729_80E271050",
+      "label": 1,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.26,
+      "input_tokens": 812,
+      "output_tokens": 447,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-07, account 17729_80E271050 received 18 transfers totalling 4,528,287 USD and sent 0 transfers totalling 0 USD [F1]. Inflows came from 18 distinct accounts at 17 banks, while outflows went to 0 distinct accounts at 0 banks [F2]. Over 2022-09-06 and 2022-09-07, outflows equal 0% of inflows [F3]. All 18 transactions were conducted via ACH with no currency changes or high-risk formats used [F4]. The account was not alerted on any of the previous 3 days [F5] and received a risk score of 27.8/100, ranking 599 of 2,345 alerts that day, firing rule R3_FANIN [F6]. This pattern warrants review for potential fan-in activity.\",\n  \"possible_typology\": \"fan-in\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account 17729_80E271050 received 18 transfers totalling 4,528,287 USD from 18 distinct accounts at 17 banks with zero outgoing transfers.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\",\n        \"F3\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and source of funds\",\n    \"Relationship between account holder and the 18 distinct senders\"\n  ],\n  \"next_steps\": [\n    \"Review customer KYC files and expected transaction volumes\",\n    \"Examine the identity of the 18 distinct sending accounts and their banks\",\n    \"Determine the business purpose of the incoming ACH transfers\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-08|20_800122600",
+      "label": 1,
+      "score": 33.3,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.94,
+      "input_tokens": 879,
+      "output_tokens": 453,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-08, account 20_800122600 received 4 transfers totalling 361,159 USD from 1 distinct account and sent 20 transfers totalling 89,396 USD to 9 distinct accounts at 7 banks [F1, F2]. Over 2022-09-07 and 2022-09-08, inflows were 722,319 USD and outflows 163,233 USD, with outflows equalling 23% of inflows [F3]. The account was alerted on 3 of the previous 3 days with rule R4_FANOUT [F5]. The risk score was 33.3/100, ranking 317 of 2,342 alerts [F6]. This pattern may indicate fan-out activity [F1, F6].\",\n  \"possible_typology\": \"fan-out\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account sent 20 transfers to 9 distinct accounts at 7 banks while receiving funds from a smaller number of sources, triggering rule R4_FANOUT\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\",\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Account triggered rule R4_FANOUT repeatedly across multiple consecutive days\",\n      \"fact_ids\": [\n        \"F5\",\n        \"F6\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC information\",\n    \"Expected transaction activity and business purpose\",\n    \"Source of funds and beneficiary relationship details\"\n  ],\n  \"next_steps\": [\n    \"Review customer KYC and account opening documentation\",\n    \"Examine source and destination account ownership details\",\n    \"Compare current transaction volumes against expected activity profiles\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-07|1_800116420",
+      "label": 1,
+      "score": 38.9,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 3.76,
+      "input_tokens": 869,
+      "output_tokens": 430,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-07, account 1_800116420 received 2 transfers totalling 12,634 USD and sent 23 transfers totalling 811,980 USD [F1]. Inflows came from 1 distinct accounts at 1 banks, while outflows went to 10 distinct accounts at 10 banks [F2]. Over 2022-09-06 and 2022-09-07, inflows were 25,267 USD and outflows 1,619,506 USD, with outflows being 64.1 times inflows [F3]. The activity triggered rule R4_FANOUT on 2022-09-07 and was previously alerted on 2022-09-05 and 2022-09-06 [F5]. The account has a risk score of 38.9/100 and a rank of 82 of 2,345 alerts [F6]. Payment formats include Cheque, Credit Card, Wire, ACH, and Cash [F4].\", \"possible_typology\": \"fan-out\", \"red_flags\": [{\"text\": \"Account sent 23 transfers totalling 811,980 USD to 10 distinct accounts at 10 banks while receiving significantly lower inflows\", \"fact_ids\": [\"F1\", \"F2\", \"F3\"]}, {\"text\": \"Repeated alerts for R4_FANOUT over multiple consecutive days\", \"fact_ids\": [\"F5\"]}], \"missing_information\": [\"Customer profile and KYC documentation\", \"Expected business activity and transaction volumes\", \"Source of funds and underlying business purpose for outward transfers\"], \"next_steps\": [\"Review customer KYC and account opening documents\", \"Analyze expected versus actual transaction volumes\", \"Examine the relationship between the account and the multiple beneficiaries\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-10|70_100428858",
+      "label": 1,
+      "score": 55.6,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.2,
+      "input_tokens": 922,
+      "output_tokens": 512,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-10, account 70_100428858 received 0 transfers totalling 0 USD and sent 458 transfers totalling 60,182,077 USD, directed to 238 distinct accounts at 44 banks [F1, F2]. Over 2022-09-09 and 2022-09-10, inflows were 14,844 USD and outflows 767,222,746 USD, with outflows being 51,685.7 times inflows [F3]. Payment formats included Cheque 233, Credit Card 142, and Cash 83 [F4]. The account was alerted on 3 of the previous 3 days and holds a risk score of 55.6/100 [F5, F6]. This activity warrants review for potential fan-out patterns.\",\n  \"possible_typology\": \"fan-out\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account sent 458 transfers totalling 60,182,077 USD to 238 distinct accounts at 44 banks with 0 inflows on 2022-09-10.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\"\n      ]\n    },\n    {\n      \"text\": \"Outflows vastly exceeded inflows over the period of 2022-09-09 and 2022-09-10.\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"The account repeatedly triggered alerts across previous consecutive days.\",\n      \"fact_ids\": [\n        \"F5\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile information\",\n    \"KYC documentation\",\n    \"Expected account activity\"\n  ],\n  \"next_steps\": [\n    \"Review customer profile and KYC files\",\n    \"Compare transaction volumes against expected activity\",\n    \"Examine the source of funds covering the large outflows\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|70_100428A51",
+      "label": 1,
+      "score": 77.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "unclear",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.74,
+      "input_tokens": 921,
+      "output_tokens": 532,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-09, account 70_100428A51 received 14 transfers totalling 3,109 USD from 14 distinct accounts at 14 banks and sent 1,730 transfers totalling 970,697,653 USD (excluding self-transfers) to 865 distinct accounts at 49 banks [F1, F2]. Over 2022-09-08 and 2022-09-09, inflows were 3,109 USD and outflows were 1,029,229,896 USD, which were 331,048.5 times inflows [F3]. All 1,744 transactions were in Bitcoin, a high-risk format, with 0 involving a currency change [F4]. The account was alerted on 3 of the previous 3 days for R4_FANOUT [F5]. The risk score was 77.8/100, ranking 1 of 3,771 alerts that day, firing rules R1_LARGE, R3_FANIN, and R4_FANOUT [F6]. This activity may indicate fan-in and fan-out patterns.\", \"possible_typology\": \"unclear\", \"red_flags\": [{\"text\": \"Account received 14 transfers totalling 3,109 USD and sent 1,730 transfers totalling 970,697,653 USD\", \"fact_ids\": [\"F1\"]}, {\"text\": \"Outflows significantly exceeded inflows, with outflows reaching 1,029,229,896 USD over two days\", \"fact_ids\": [\"F3\"]}, {\"text\": \"All transactions used Bitcoin, a high-risk format, with no currency changes\", \"fact_ids\": [\"F4\"]}, {\"text\": \"Account triggered alerts on multiple previous consecutive days\", \"fact_ids\": [\"F5\"]}, {\"text\": \"High risk score of 77.8/100 and top rank among daily alerts\", \"fact_ids\": [\"F6\"]}], \"missing_information\": [\"customer profile\", \"KYC documentation\", \"expected activity\"], \"next_steps\": [\"review customer profile and KYC records\", \"compare transaction volumes against expected activity\", \"examine destination accounts for high-risk associations\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|1124_800C9C7D0",
+      "label": 0,
+      "score": 11.1,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.74,
+      "input_tokens": 817,
+      "output_tokens": 303,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 transfers totalling 0 USD and sent 5 transfers totalling 40,781,524 USD, excluding self-transfers [F1]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows reached 40,787,847 USD with no inflows [F3]. Transactions involved 5 different payment formats with no currency changes or high-risk formats used [F4]. The account received a risk score of 11.1 out of 100 and triggered rule R1_LARGE [F6]. This pattern may indicate outbound-heavy activity and warrants review.\", \"possible_typology\": \"fan-out\", \"red_flags\": [{\"text\": \"Large outgoing funds totaling 40,781,524 USD sent across 5 transfers with zero incoming transfers on the same day.\", \"fact_ids\": [\"F1\", \"F2\"]}], \"missing_information\": [\"Customer profile\", \"KYC documentation\", \"Expected business activity\"], \"next_steps\": [\"Review customer profile and KYC details\", \"Examine destination accounts and banks\", \"Verify expected transactional activity\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-10|3_800E5F1D0",
+      "label": 0,
+      "score": 16.7,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.81,
+      "input_tokens": 858,
+      "output_tokens": 393,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-10, account 3_800E5F1D0 received 3 transfers totalling 26,137,715 USD from 1 distinct account and sent 0 transfers [F1, F2]. Over 2022-09-09 and 2022-09-10, inflows were 52,275,430 USD and outflows 5,992 USD [F3]. Transactions involved Credit Card, ACH, and Cheque formats [F4]. The account was alerted on 3 of the previous 3 days for R1_LARGE and has a risk score of 16.7/100 [F5, F6]. This activity warrants review.\",\n  \"possible_typology\": \"fan-in\",\n  \"red_flags\": [\n    {\n      \"text\": \"Large volume of inflows totaling 26,137,715 USD received across 3 transfers with no corresponding outflows on the alert date.\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Repeated alerts for large transactions over consecutive days.\",\n      \"fact_ids\": [\n        \"F5\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and source of funds\",\n    \"Relationship between the account and the sending entity\"\n  ],\n  \"next_steps\": [\n    \"Review customer KYC files and expected transaction volumes\",\n    \"Examine the source of the incoming funds\",\n    \"Check prior alerts from preceding days\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-08|121303_80FBE08B0",
+      "label": 0,
+      "score": 16.7,
+      "status": "unavailable",
+      "attempts": 0,
+      "typology": null,
+      "first_try_errors": [],
+      "errors": [
+        "LLM unavailable: RemoteProtocolError: Server disconnected without sending a response."
+      ],
+      "latency_s": 21.67,
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "raw_attempts": []
+    },
+    {
+      "alert_id": "2022-09-07|8539_80DDE6970",
+      "label": 0,
+      "score": 16.7,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 34.68,
+      "input_tokens": 848,
+      "output_tokens": 427,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-07, account 8539_80DDE6970 received 5 transfers totalling 89,091,850 USD from 3 distinct accounts at 3 banks, while sending 0 transfers [F1, F2]. Over 2022-09-06 and 2022-09-07, total inflows were 178,183,684 USD and outflows were 0 USD [F3]. The activity triggered rule R1_LARGE on 2022-09-07, and was previously alerted on 2022-09-05 and 2022-09-06 for the same rule [F1, F5, F6]. Transactions used Credit Card, Cheque, and ACH formats [F4]. This pattern may indicate fan-in activity due to multiple inbound transfers and no outflows [F1, F2, F3].\", \"possible_typology\": \"fan-in\", \"red_flags\": [{\"text\": \"Account received 5 transfers totalling 89,091,850 USD with 0 USD sent out on 2022-09-07.\", \"fact_ids\": [\"F1\"]}, {\"text\": \"Over 2022-09-06 and 2022-09-07, inflows reached 178,183,684 USD with 0% outflows.\", \"fact_ids\": [\"F3\"]}, {\"text\": \"Account triggered rule R1_LARGE repeatedly across multiple days.\", \"fact_ids\": [\"F5\"]}], \"missing_information\": [\"Customer profile\", \"KYC documentation\", \"Expected activity and source of funds\"], \"next_steps\": [\"Review customer KYC file\", \"Examine originators of the incoming transfers\", \"Verify expected transactional volumes\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|11813_80519B470",
+      "label": 0,
+      "score": 22.2,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "pass-through/layering",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 2.46,
+      "input_tokens": 849,
+      "output_tokens": 510,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-09, account 11813_80519B470 received 7 transfers totalling 4,758,650 USD from 3 distinct accounts at 3 banks and sent 4 transfers totalling 2,204,293 USD to 1 distinct accounts at 1 banks [F1, F2]. Over 2022-09-08 and 2022-09-09, inflows were 4,759,095 USD and outflows 4,408,586 USD, with outflows equalling 93% of inflows [F3]. The activity triggered rule R5_PASSTHRU [F6]. Payment formats included Cheque 3, Credit Card 3, Wire 2, ACH 2, and Cash 1 [F4]. This pattern of rapid movement of funds between multiple sources and destinations warrants review and may indicate pass-through/layering characteristics [F1, F2, F3].\",\n  \"possible_typology\": \"pass-through/layering\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received 7 transfers totalling 4,758,650 USD and sent 4 transfers totalling 2,204,293 USD involving multiple external accounts and banks within a short timeframe.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\"\n      ]\n    },\n    {\n      \"text\": \"Outflows equal 93 percent of inflows over a two-day period.\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected activity and source of wealth for account 11813_80519B470\",\n    \"Business justification for the transfers between the involved entities\"\n  ],\n  \"next_steps\": [\n    \"Review the counterparty accounts for potential links to the account holder\",\n    \"Examine transaction documentation for the large inbound and outbound transfers\",\n    \"Check historical account activity beyond the current alert window\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-07|212_8076C2790",
+      "label": 0,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-in",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 3.22,
+      "input_tokens": 801,
+      "output_tokens": 418,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-07, account 212_8076C2790 received 13 transfers totalling 25,197 USD from 13 distinct accounts at 5 banks, and sent 0 transfers totalling 0 USD [F1, F2]. Over 2022-09-06 and 2022-09-07, inflows reached 25,197 USD while outflows remained at 0 USD, representing 0% of inflows [F3]. All 13 transactions were conducted via ACH with no currency changes or high-risk formats involved [F4]. The account generated a risk score of 27.8/100 under scorecard v1.0, ranking 1,144 out of 2,345 alerts that day, and triggered rule R3_FANIN [F5, F6]. This activity may indicate a fan-in pattern warrants review [F1, F6].\",\n  \"possible_typology\": \"fan-in\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received 13 transfers totalling 25,197 USD from 13 distinct accounts at 5 banks while sending 0 outflows.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\",\n        \"F3\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile\",\n    \"KYC documentation\",\n    \"Expected activity and source of funds\"\n  ],\n  \"next_steps\": [\n    \"Review customer KYC and profile information\",\n    \"Verify the expected business activity and source of funds for the incoming transfers\",\n    \"Examine the relationship between the account holder and the 13 distinct sending accounts\"\n  ]\n}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|3_800370700",
+      "label": 0,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.49,
+      "input_tokens": 877,
+      "output_tokens": 440,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-09, account 3_800370700 received 2 transfers totalling 153 USD from 1 distinct account at 1 bank and sent 18 transfers totalling 114,231 USD to 8 distinct accounts at 5 banks [F1, F2]. Over 2022-09-08 and 2022-09-09, inflows were 307 USD and outflows 228,463 USD, with outflows being 744.2 times inflows [F3]. Payment formats included Cheque 8, Credit Card 7, ACH 3, and Cash 2 [F4]. The account was alerted on 3 of the previous 3 days for R4_FANOUT [F5], and received a risk score of 27.8/100 [F6]. This activity may indicate fan-out characteristics.\", \"possible_typology\": \"fan-out\", \"red_flags\": [{\"text\": \"Account sent 18 transfers totalling 114,231 USD to 8 distinct accounts at 5 banks while receiving only 2 transfers totalling 153 USD [F1, F2].\", \"fact_ids\": [\"F1\", \"F2\"]}, {\"text\": \"Outflows significantly exceeded inflows over 2022-09-08 and 2022-09-09, with outflows being 744.2 times inflows [F3].\", \"fact_ids\": [\"F3\"]}, {\"text\": \"Alerted on 3 of the previous 3 days with the same R4_FANOUT rule [F5].\", \"fact_ids\": [\"F5\"]}], \"missing_information\": [\"customer profile\", \"KYC documentation\", \"expected activity\"], \"next_steps\": [\"Review customer KYC profile\", \"Analyze counterparty details for the outgoing transfers\", \"Compare transaction volumes against expected account activity\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-08|14549_8037F8DD0",
+      "label": 0,
+      "score": 27.8,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "pass-through/layering",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.58,
+      "input_tokens": 908,
+      "output_tokens": 361,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-08, account 14549_8037F8DD0 received 4 transfers totalling 717,456 USD and sent 7 transfers totalling 10,254,092 USD [F1]. Inflows came from 1 distinct accounts at 1 banks, while outflows went to 3 distinct accounts at 3 banks [F2]. Over 2022-09-07 and 2022-09-08, inflows reached 1,434,913 USD and outflows reached 20,508,184 USD, with outflows being 14.3 times inflows [F3]. The account also triggered the R5_PASSTHRU rule on 3 of the previous 3 days [F5] and has a risk score of 27.8/100 [F6].\", \"possible_typology\": \"pass-through/layering\", \"red_flags\": [{\"text\": \"High volume of outflows compared to inflows with multiple transfers on 2022-09-08.\", \"fact_ids\": [\"F1\", \"F3\"]}, {\"text\": \"Repeated rule firings for pass-through activity over consecutive days.\", \"fact_ids\": [\"F5\"]}], \"missing_information\": [\"customer profile\", \"KYC documentation\", \"expected business activity and source of funds\"], \"next_steps\": [\"review customer KYC and profile details\", \"examine the purpose of large outward transfers compared to inflows\", \"verify the identity of counterparties associated with the inflows and outflows\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-08|1292_8002BAB10",
+      "label": 0,
+      "score": 33.3,
+      "status": "passed",
+      "attempts": 1,
+      "typology": "fan-out",
+      "first_try_errors": [],
+      "errors": [],
+      "latency_s": 1.99,
+      "input_tokens": 891,
+      "output_tokens": 450,
+      "raw_attempts": [
+        "{\"summary\": \"On 2022-09-08, account 1292_8002BAB10 received 3 transfers totalling 3,603 USD and sent 27 transfers totalling 958,618 USD [F1]. Inflows came from 1 distinct accounts at 1 banks, while outflows went to 10 distinct accounts at 10 banks [F2]. Over 2022-09-07 and 2022-09-08, inflows were 7,207 USD and outflows 1,917,236 USD [F3]. The activity triggered rule R4_FANOUT on 2022-09-08 and on 3 previous days [F5], with a risk score of 33.3/100 [F6]. This pattern may indicate fan-out activity and warrants review.\", \"possible_typology\": \"fan-out\", \"red_flags\": [{\"text\": \"Account sent 27 transfers totalling 958,618 USD to 10 distinct accounts at 10 banks while receiving only 3 transfers totalling 3,603 USD on 2022-09-08 [F1, F2].\", \"fact_ids\": [\"F1\", \"F2\"]}, {\"text\": \"Outflows significantly exceeded inflows over 2022-09-07 and 2022-09-08 [F3].\", \"fact_ids\": [\"F3\"]}, {\"text\": \"The account triggered the R4_FANOUT rule repeatedly across multiple consecutive days [F5].\", \"fact_ids\": [\"F5\"]}], \"missing_information\": [\"Customer profile and KYC documentation\", \"Expected business activity and transaction volume\", \"Source of funds and business justification for the outgoing transfers\"], \"next_steps\": [\"Review customer KYC and account profile\", \"Examine the business rationale for high volume outgoing transfers\", \"Analyze recipient account details and relationship to the account holder\"]}"
+      ]
+    },
+    {
+      "alert_id": "2022-09-09|70_100428930",
+      "label": 0,
+      "score": 72.2,
+      "status": "repaired",
+      "attempts": 2,
+      "typology": "fan-out",
+      "first_try_errors": [
+        "summary: no fact cited",
+        "summary: number 17 does not match any value in the cited facts",
+        "summary: number 10446 does not match any value in the cited facts",
+        "summary: number 853 does not match any value in the cited facts",
+        "summary: number 7.84607e+07 does not match any value in the cited facts",
+        "summary: number 17 does not match any value in the cited facts",
+        "summary: number 15 does not match any value in the cited facts",
+        "summary: number 423 does not match any value in the cited facts",
+        "summary: number 27 does not match any value in the cited facts",
+        "summary: number 10446 does not match any value in the cited facts",
+        "summary: number 1.43e+08 does not match any value in the cited facts",
+        "summary: number 13689.5 does not match any value in the cited facts",
+        "summary: number 418 does not match any value in the cited facts",
+        "summary: number 249 does not match any value in the cited facts",
+        "summary: number 203 does not match any value in the cited facts",
+        "summary: number 3 does not match any value in the cited facts",
+        "summary: number 3 does not match any value in the cited facts",
+        "summary: number 72.2 does not match any value in the cited facts",
+        "summary: number 100 does not match any value in the cited facts",
+        "summary: number 14 does not match any value in the cited facts",
+        "summary: number 3771 does not match any value in the cited facts"
+      ],
+      "errors": [],
+      "latency_s": 4.07,
+      "input_tokens": 2956,
+      "output_tokens": 1019,
+      "raw_attempts": [
+        "{\n  \"summary\": \"On 2022-09-09, account 70_100428930 received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD, excluding self-transfers. Inflows originated from 17 distinct accounts across 15 banks, while outflows reached 423 distinct accounts across 27 banks. Over 2022-09-08 and 2022-09-09, inflows were 10,446 USD and outflows 143,000,005 USD, with outflows measuring 13,689.5 times inflows. Payment formats comprised 418 cheques, 249 credit card transactions, and 203 cash transactions, with no currency changes or high-risk formats used. The account previously triggered alerts on 3 of the previous 3 days and holds a risk score of 72.2/100, ranking 14 of 3,771 alerts that day. These transaction patterns may indicate complex funds distribution warranting review.\",\n  \"possible_typology\": \"fan-out\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD on 2022-09-09.\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Outflows went to 423 distinct accounts at 27 banks.\",\n      \"fact_ids\": [\n        \"F2\"\n      ]\n    },\n    {\n      \"text\": \"Over 2022-09-08 and 2022-09-09, outflows were 143,000,005 USD, which was 13,689.5 times inflows.\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"Account alerted on 3 of the previous 3 days.\",\n      \"fact_ids\": [\n        \"F5\"\n      ]\n    },\n    {\n      \"text\": \"Risk score of 72.2/100 with multiple rules fired.\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and Know Your Customer documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Identity and ownership details of counterparties involved in inflows and outflows\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding documentation and KYC files\",\n    \"Compare transaction volumes against expected account activity\",\n    \"Examine counterparties associated with high-volume outflows\"\n  ]\n}",
+        "{\n  \"summary\": \"On 2022-09-09, account 70_100428930 received and sent multiple transfers, with outflows exceeding inflows significantly over the period of 2022-09-08 and 2022-09-09. The account fired rules R1_LARGE, R3_FANIN, and R4_FANOUT, and was alerted on previous days. These patterns warrant review.\",\n  \"possible_typology\": \"fan-out\",\n  \"red_flags\": [\n    {\n      \"text\": \"Account received transfers and sent numerous transfers across multiple banks.\",\n      \"fact_ids\": [\n        \"F1\",\n        \"F2\"\n      ]\n    },\n    {\n      \"text\": \"Outflows were significantly higher than inflows over 2022-09-08 and 2022-09-09.\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"Account was alerted on multiple previous days.\",\n      \"fact_ids\": [\n        \"F5\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected transaction volumes and business activity\"\n  ],\n  \"next_steps\": [\n    \"Review customer profile and KYC records\",\n    \"Examine expected activity against actual transaction volumes\"\n  ]\n}"
+      ]
+    }
+  ]
+}

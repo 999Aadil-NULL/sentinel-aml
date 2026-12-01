@@ -26,24 +26,28 @@ How these numbers were produced:
 | PR-AUC: random / amount order / scorecard (prevalence 0.0325) | 0.0345 / 0.0276 / 0.1278 | `results/ranking_eval.json` |
 | Rule coverage: laundering accounts that got at least one alert | 7.4% (198 of 2,693) | `results/alerts_summary.json` |
 | Estimated analyst-hours saved per 1,000 alerts at 100% / 95% / 90% recall (assumes 30 min per review) | 0.2 / 18.5 / 160.2 | `results/ranking_eval.json` |
-| Narratives (20 alerts, `gemini-3.5-flash-lite`): passed first time / repaired / blocked / LLM unavailable | 17 / 2 / 0 / 1 | `results/narrative_eval.json` |
-| Narratives: first-attempt numeric-error rate / missing-citation rate | 5.3% / 5.3% (1 of 19 each, the same draft) | `results/narrative_eval.json` |
-| Narratives: numeric-error rate in drafts **shown to the investigator** | 0% (0 of 19) | `results/narrative_eval.json` |
-| Narrative latency (median / max) and tokens (mean, input / output) | 2.0 s / 34.7 s; 1,033 / 480 | `results/narrative_eval.json` |
-| Earlier narrative run on the same 20 alerts: passed / repaired / blocked; first-attempt numeric errors | 18 / 1 / 1; 10% | `results/narrative_eval_run1.json` |
+| Narratives, **prompt v2** (20 alerts, v1.1 facts, `gemini-3.5-flash-lite`): passed first time / repaired / blocked / unavailable | 20 / 0 / 0 / 0 | `results/narrative_eval.json` |
+| Prompt v2, first-attempt errors: numeric / missing citation / missing key figure / typology contradicts facts | 0% / 0% / 0% / 0% | `results/narrative_eval.json` |
+| Prompt v2 latency (median / max) and tokens (mean, input / output) | 1.5 s / 5.4 s; 1,144 / 443 | `results/narrative_eval.json` |
+| Narratives, prompt v1 (20 alerts, v1.0 facts): passed first time / repaired / blocked / unavailable | 17 / 2 / 0 / 1 | `results/narrative_eval_prompt_v1.json` |
+| Prompt v1, first-attempt errors: numeric / missing citation | 5.3% / 5.3% (1 of 19 each, the same draft) | `results/narrative_eval_prompt_v1.json` |
+| Prompt v1, earlier run: passed / repaired / blocked; first-attempt numeric errors | 18 / 1 / 1; 10% | `results/narrative_eval_run1.json` |
+| Numeric-error rate in drafts **shown to the investigator** (all three runs) | 0% | the three files above |
 
-**Scorecard v1.1 (2026-12-02).** The cross-currency/high-risk signal no longer counts self-transfers (own account to own account). This makes it match the evidence facts the investigator sees. It was a definitional fix made before seeing its effect, and it cost results at 95% recall (10.8% → 3.8%; v1.0 figures are in git history). Weights and thresholds are unchanged. The narrative-eval runs above were drafted on v1.0 facts; their validator results don't depend on the score.
+**Scorecard v1.1 (2026-12-02).** The cross-currency/high-risk signal no longer counts self-transfers (own account to own account). This makes it match the evidence facts the investigator sees. It was a definitional fix made before seeing its effect, and it cost results at 95% recall (10.8% → 3.8%; v1.0 figures are in git history). Weights and thresholds are unchanged. The prompt-v1 narrative runs were drafted on v1.0 facts.
+
+**Prompt v2 and validator checks 5–6 (2026-12-02).** A prompt-v1 draft for alert `2022-09-09|70_100428A51` passed validation while being vague: "received inflows and sent outflows", "a specific rank". It got there by *removing* numbers during its repair. Its typology, "pass-through/layering", also contradicted F3 ("funds did not simply pass through"). The validator now also requires the summary to state F1's inflow and outflow totals and F6's score and rank. It also rejects "pass-through/layering" when F3 says funds did not pass through. The repair instruction forbids fixing errors by deleting figures. Both checks have regression tests that use this alert's drafts. In the prompt-v2 run, 15 of 20 alerts had "did not pass through" in F3, and none used that typology. **The two narrative evals are not like for like.** The sample is spaced by score, and v1.1 changed the scores, so only 3 of the 20 alerts are the same. Treat 20/20 on 20 alerts as indicative, not as a rate.
 
 **How to read the results:**
 - **The scorecard beats both baselines on overall ranking.** Its PR-AUC is 3.7× random. In each day's top 100 alerts it finds 4.8× as many true alerts as sorting by amount. Sorting by amount is *worse than random* here, because laundering in this data doesn't sit in the largest transactions.
 - **The scorecard only helps at 90% recall.** At 90% recall it defers 5.6× as much false-positive work as sorting by amount (33.1% vs 5.9%). At 95% recall it's no better than the baselines (3.8% vs amount 3.6% and random 5.0%). At 100% recall it defers almost nothing, because true alerts appear even at the lowest scores; for example, an R1-only alert scores 11.1. A coarse points scorecard can't separate those, which is the case for a trained model (v2).
 - **The rules limit everything.** They raise only 7.4% of laundering accounts, and the scorecard can only rank what the rules raise.
-- **The validator does its job.**
-  - **First-attempt failures:** one draft cited no facts at all, and another ran over the 120-word limit. Both passed after one repair.
-  - **Blocked draft:** in the earlier run one draft was blocked, and the investigator saw facts only.
-  - **No unsupported number reached the investigator in either run.**
-  - **LLM unavailable:** one call failed with a server disconnect and was recorded as `unavailable`.
-- **The latency max is skewed by one slow call.** The 34.7 s maximum (median 2.0 s) is retry back-off on a busy API.
+- **The validator does its job, and it had a gap.**
+  - **Prompt-v1 first-attempt failures:** one draft cited no facts, and another ran over the 120-word limit. Both passed after one repair. In an earlier run one draft was blocked, and the investigator saw facts only.
+  - **The gap:** a draft could pass by being vague. The key-figure check (above) closes it. A passed narrative now always carries the alert's totals, score and rank.
+  - **No unsupported number reached the investigator in any run.**
+  - **LLM unavailable:** one prompt-v1 call failed with a server disconnect and was recorded as `unavailable`. That run's 34.7 s maximum latency was retry back-off on a busy API.
+- **What the validator doesn't check.** Typology is checked against the facts only for pass-through. For example, "fan-out" for an account with 2 receivers isn't caught. The investigator still reads the facts.
 
 ## Pipeline
 
@@ -127,7 +131,7 @@ The app opens on the demo day with three demo alerts one click away. Their narra
 - **FX rates are approximate.** They're derived from the data's own cross-currency transactions; `results/fx_rates.json` has the rates.
 - **The labels are coarse.** An alert counts as true if the account touched any laundering transaction within ±1 day, so some large hubs count as "true" because of one transaction.
 - **The evaluation window is short.** There are only 4 report days, and the narrative eval covers 20 alerts, so the rates are indicative only.
-- **The LLM is a free-tier API.** `gemini-3.5-flash-lite` is used because the larger models were overloaded. Output varies between runs, which is why both narrative runs are reported.
+- **The LLM is a free-tier API.** `gemini-3.5-flash-lite` is used because the larger models were overloaded. Output varies between runs, which is why every narrative run is reported.
 
 ## How this would run at a bank
 

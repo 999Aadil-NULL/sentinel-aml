@@ -109,21 +109,22 @@ def build_evidence(con: duckdb.DuckDBPyConnection, alert_id: str) -> Evidence:
               f"at {plural(v2['n_receiver_banks'], 'bank')}."),
     ))  # fmt: skip
 
-    # F3 pass-through (yesterday + today)
+    # F3 pass-through (yesterday + today). flag_no_pass_through (a flag, not a number the narrative may
+    # quote) = 1 when the text says funds did not pass through: the validator then rejects that typology.
     in48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "in"))
     out48 = round(sum(x["amount_usd"] for x in legs if x["direction"] == "out"))
     if in48 > 0 and out48 <= 2 * in48:
         pct = round(100 * out48 / in48)
-        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_pct_of_in": pct}
+        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_pct_of_in": pct, "flag_no_pass_through": 0}
         t3 = (f"Over {prev} and {day}, inflows were {_usd(in48)} USD and outflows {_usd(out48)} USD; "
               f"outflows equal {pct}% of inflows.")  # fmt: skip
     elif in48 > 0:
         times = round(out48 / in48, 1)
-        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_times_in": times}
+        v3 = {"in_2d_usd": in48, "out_2d_usd": out48, "out_times_in": times, "flag_no_pass_through": 1}
         t3 = (f"Over {prev} and {day}, inflows were {_usd(in48)} USD and outflows {_usd(out48)} USD; "
               f"outflows were {times:,} times inflows, so funds did not simply pass through.")  # fmt: skip
     else:
-        v3 = {"in_2d_usd": 0, "out_2d_usd": out48}
+        v3 = {"in_2d_usd": 0, "out_2d_usd": out48, "flag_no_pass_through": 1}  # nothing came in to pass on
         t3 = f"Over {prev} and {day}, there were no inflows; outflows were {_usd(out48)} USD."
     facts.append(Fact(id="F3", query_name="account_legs", params=[str(p) for p in lp], values=v3, text=t3))
 

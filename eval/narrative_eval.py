@@ -46,6 +46,8 @@ def classify(errors: list[str]) -> dict[str, bool]:
         "citation": any("no fact cited" in e or "unknown fact" in e for e in errors),
         "banned": any("banned phrase" in e for e in errors),
         "format": any("not valid narrative JSON" in e or "words (max" in e for e in errors),
+        "key_figures": any("missing key figure" in e for e in errors),  # prompt v2: vague summary
+        "typology": any("contradicts F3" in e for e in errors),  # prompt v2: typology vs facts
     }
 
 
@@ -73,6 +75,8 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "first_try_citation_error_rate": _rate(sum(f["citation"] for f in first), n),
         "first_try_banned_phrase_rate": _rate(sum(f["banned"] for f in first), n),
         "first_try_format_error_rate": _rate(sum(f["format"] for f in first), n),
+        "first_try_key_figure_error_rate": _rate(sum(f["key_figures"] for f in first), n),
+        "first_try_typology_error_rate": _rate(sum(f["typology"] for f in first), n),
         # by construction a shown narrative has passed the validator, so this should be 0
         "shown_numeric_error_rate": _rate(sum(classify(r["errors"])["numeric"] for r in shown), len(shown)),
         "shown_citation_error_rate": _rate(sum(classify(r["errors"])["citation"] for r in shown), len(shown)),
@@ -181,6 +185,7 @@ if __name__ == "__main__":
     o = revalidate() if a.revalidate else run(a.n, a.fake, a.pause)
     keys = ["n_answered", "n_unavailable", "status_counts", "first_try_pass_rate", "pass_rate_after_repair",
             "blocked_rate", "first_try_numeric_error_rate", "first_try_citation_error_rate",
+            "first_try_key_figure_error_rate", "first_try_typology_error_rate",
             "shown_numeric_error_rate", "latency_s", "tokens_mean"]  # fmt: skip
     for k in keys:
         print(f"{k}: {o[k]}")

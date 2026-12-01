@@ -1,0 +1,87 @@
+{
+ "alert_id": "2022-09-09|70_100428A51",
+ "source": "vague: UI draft (repaired, prompt v1); good: narrative eval run 2 (passed)",
+ "vague": {
+  "summary": "On 2022-09-09, account 70_100428A51 received inflows and sent outflows [F1]. Inflows came from multiple accounts and banks, while outflows went to numerous distinct accounts and banks [F2]. Over 2022-09-08 and 2022-09-09, outflows exceeded inflows [F3]. All transactions used Bitcoin, which is a high-risk format, and zero transactions involved a currency change [F4]. The account was alerted on previous days and received a risk score with a specific rank [F5, F6]. Triggered rules include R1_LARGE, R3_FANIN, and R4_FANOUT [F6].",
+  "possible_typology": "pass-through/layering",
+  "red_flags": [
+   {
+    "text": "Account received inflows and sent a high volume of outflows to numerous distinct accounts and banks.",
+    "fact_ids": [
+     "F1",
+     "F2"
+    ]
+   },
+   {
+    "text": "Outflows significantly exceeded inflows over a two-day period, and all transactions used a high-risk format (Bitcoin) with no currency changes.",
+    "fact_ids": [
+     "F3",
+     "F4"
+    ]
+   },
+   {
+    "text": "The account triggered alerts on multiple consecutive previous days and received a high risk score.",
+    "fact_ids": [
+     "F5",
+     "F6"
+    ]
+   }
+  ],
+  "missing_information": [
+   "Customer profile and KYC documentation",
+   "Expected transaction volume and business activity",
+   "Source of funds and beneficiary details for Bitcoin transactions"
+  ],
+  "next_steps": [
+   "Review customer KYC and account opening documents",
+   "Analyze historical transaction patterns and counterparty relationships",
+   "Examine blockchain tracing reports for the Bitcoin transactions"
+  ]
+ },
+ "good": {
+  "summary": "On 2022-09-09, account 70_100428A51 received 14 transfers totalling 3,109 USD from 14 distinct accounts at 14 banks and sent 1,730 transfers totalling 970,697,653 USD (excluding self-transfers) to 865 distinct accounts at 49 banks [F1, F2]. Over 2022-09-08 and 2022-09-09, inflows were 3,109 USD and outflows were 1,029,229,896 USD, which were 331,048.5 times inflows [F3]. All 1,744 transactions were in Bitcoin, a high-risk format, with 0 involving a currency change [F4]. The account was alerted on 3 of the previous 3 days for R4_FANOUT [F5]. The risk score was 77.8/100, ranking 1 of 3,771 alerts that day, firing rules R1_LARGE, R3_FANIN, and R4_FANOUT [F6]. This activity may indicate fan-in and fan-out patterns.",
+  "possible_typology": "unclear",
+  "red_flags": [
+   {
+    "text": "Account received 14 transfers totalling 3,109 USD and sent 1,730 transfers totalling 970,697,653 USD",
+    "fact_ids": [
+     "F1"
+    ]
+   },
+   {
+    "text": "Outflows significantly exceeded inflows, with outflows reaching 1,029,229,896 USD over two days",
+    "fact_ids": [
+     "F3"
+    ]
+   },
+   {
+    "text": "All transactions used Bitcoin, a high-risk format, with no currency changes",
+    "fact_ids": [
+     "F4"
+    ]
+   },
+   {
+    "text": "Account triggered alerts on multiple previous consecutive days",
+    "fact_ids": [
+     "F5"
+    ]
+   },
+   {
+    "text": "High risk score of 77.8/100 and top rank among daily alerts",
+    "fact_ids": [
+     "F6"
+    ]
+   }
+  ],
+  "missing_information": [
+   "customer profile",
+   "KYC documentation",
+   "expected activity"
+  ],
+  "next_steps": [
+   "review customer profile and KYC records",
+   "compare transaction volumes against expected activity",
+   "examine destination accounts for high-risk associations"
+  ]
+ }
+}

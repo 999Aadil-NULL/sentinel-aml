@@ -14,8 +14,8 @@ from src.evidence import Evidence
 from src.llm import LLM
 from src.validator import validate
 
-PROMPT_PATH = ROOT / "prompts/narrative_v1.md"
-PROMPT_VERSION = "narrative_v1"
+PROMPT_PATH = ROOT / "prompts/narrative_v2.md"  # v1 kept for history
+PROMPT_VERSION = "narrative_v2"
 
 
 class RedFlag(BaseModel):
@@ -93,7 +93,8 @@ def draft_narrative(ev: Evidence, llm: LLM) -> dict[str, Any]:
             + "\n".join(f"- {e}" for e in errors)
             + "\nPrevious output:\n"
             + resp.text
-            + "\n\nReturn corrected JSON that fixes every error above."
+            + "\n\nReturn corrected JSON that fixes every error above. Fix a wrong number by copying the "
+            + "right one from the facts; never fix an error by removing figures or making the text vaguer."
         )
     else:
         status, narr = "blocked", None

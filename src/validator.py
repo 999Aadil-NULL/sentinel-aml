@@ -6,7 +6,12 @@ Checks:
     summary numbers are checked against the facts the summary cites; red flags against their own
     fact_ids; missing_information / next_steps against all facts;
  3. no banned phrases (conclusions of guilt, filing recommendations);
- 4. summary <= 120 words.
+ 4. summary <= 120 words;
+ 5. the summary states the key figures: F1 inflow and outflow totals, F6 risk score and rank
+    (a draft that replaces them with vague words, e.g. "received inflows", "a specific rank", fails);
+ 6. the typology is consistent with the facts: "pass-through/layering" is rejected when F3's
+    flag_no_pass_through is set (F3 says funds did not pass through, or there were no inflows).
+Values whose key starts with "flag_" are flags, not numbers a narrative may quote.
 """
 
 from __future__ import annotations
@@ -22,6 +27,12 @@ BANNED = [
     r"\bis laundering money\b", r"\bfraudster\b",
 ]  # fmt: skip
 MAX_SUMMARY_WORDS = 120
+# key figures the summary must state: fact id -> value keys (checked only if the fact/value exists)
+KEY_FIGURES = {"F1": ["in_usd", "out_usd"], "F6": ["score", "rank_in_day"]}
+_ZERO_PHRASES = {  # a zero figure may also be stated in words
+    "in_usd": re.compile(r"\bno (?:\w+ )?(?:inflows?|incoming)\b|\breceived no\b", re.IGNORECASE),
+    "out_usd": re.compile(r"\bno (?:\w+ )?(?:outflows?|outgoing)\b|\bsent no\b", re.IGNORECASE),
+}
 
 _CITE_GROUP = re.compile(r"\[\s*(F\d+(?:\s*[,;]\s*F\d+)*)\s*\]")  # [F1] or [F1, F2]
 
@@ -66,10 +77,13 @@ def validate(narr: dict[str, Any], facts: list[Fact]) -> list[str]:
     """Return a list of human-readable errors (empty = passed)."""
     errors: list[str] = []
     by_id = {f.id: f for f in facts}
-    all_vals = [float(v) for f in facts for v in f.values.values()]
+    def numeric(f: Fact) -> list[float]:
+        return [float(v) for k, v in f.values.items() if not k.startswith("flag_")]
+
+    all_vals = [v for f in facts for v in numeric(f)]
 
     def vals(ids: list[str]) -> list[float]:
-        return [float(v) for i in ids if i in by_id for v in by_id[i].values.values()]
+        return [v for i in ids if i in by_id for v in numeric(by_id[i])]
 
     def check_cites(where: str, ids: list[str]) -> None:
         for i in ids:
@@ -87,6 +101,23 @@ def validate(narr: dict[str, Any], facts: list[Fact]) -> list[str]:
     if not s_ids and extract_numbers(summary):
         errors.append("summary: no fact cited")
     check_numbers("summary", summary, vals(s_ids))
+    s_nums = extract_numbers(summary)
+    for fid, keys in KEY_FIGURES.items():
+        for k in keys:
+            if fid not in by_id or k not in by_id[fid].values:
+                continue
+            v = float(by_id[fid].values[k])
+            ok = any(number_supported(n, [v]) for n in s_nums)
+            if v == 0 and k in _ZERO_PHRASES:
+                ok = ok or 0.0 in s_nums or bool(_ZERO_PHRASES[k].search(summary))
+            if not ok:
+                shown = f"{v:,.0f}" if v.is_integer() else f"{v:,}"
+                errors.append(f"summary: missing key figure {fid} {k} = {shown} (state it, cite {fid})")
+    f3 = by_id.get("F3")
+    no_pass = bool(f3 and f3.values.get("flag_no_pass_through"))
+    if narr.get("possible_typology") == "pass-through/layering" and no_pass:
+        errors.append("possible_typology: 'pass-through/layering' contradicts F3 (funds did not pass "
+                      "through); choose a typology the facts support, or 'unclear'")  # fmt: skip
     if len(summary.split()) > MAX_SUMMARY_WORDS:
         errors.append(f"summary: {len(summary.split())} words (max {MAX_SUMMARY_WORDS})")
 
