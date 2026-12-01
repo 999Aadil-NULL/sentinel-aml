@@ -108,6 +108,109 @@ How these numbers were produced:
 
    ![Decision and audit trail](docs/screenshots/07_decision.png)
 
+## v2: peer groups, typology library, investigation agents
+
+v2 adds three components on top of v1.1, all behind `mode: v2` in `config.yaml`. The default is `v1`, which keeps the v1.1 pipeline, results and tests unchanged.
+- **Separate evaluation:** each component is measured as its own method on the same report days. The v1.1 result files are not overwritten.
+- **No labels:** the v2 components don't use labels. Labels are used only to score them.
+- **No model training:** v2 adds an unsupervised peer model, retrieval, and LLM agents.
+
+```
+alert (from the v1.1 queue)
+   │
+   ▼
+[A] PEER MODEL (GMM, fitted on calibration days, no labels) → fact F7: peer group, misalignment percentile
+   │
+   ▼
+┌──────────── LangGraph investigation (checkpointed per alert, SQLite) ────────────────────────────┐
+│ triage_agent ─► evidence_agent ─────────► typology_agent ─────► writer_agent ─► validator (code)  │
+│  (plan: which   (allowlisted read-only    (typology library:    (narrative     │ fail ×1 ─► writer│
+│   tools, which   tools → F1–F9, one       retrieval + code      [F#] + [T#])   │ fail ×2 ─► blocked│
+│   hypotheses)    follow-up round)         requirement checks)                  ▼                  │
+│ any agent over budget / LLM error ─► fixed path (fixed tools → one narrative call) ─► human_review │
+│                                                                    interrupt() ⏸ until you decide │
+└───────────────────────────────────────────────────────────────────────────────────────────────────┘
+   │ resumed with Command(resume={decision, note})
+   ▼
+audit log: every node, tool call, LLM call, validation and decision
+```
+
+**Guardrails:**
+- **Tools:** agents can only call allowlisted, read-only tools. Each tool's parameters are checked against a schema, and every tool is limited to the alert's own account and day.
+- **Budgets:** 6 LLM calls, 8 tool calls and 60 s per alert. Going over switches to the fixed path and is logged.
+- **Final gate:** the code validator, not an agent, approves the output.
+- **Human decision:** the graph pauses before anything is decided.
+
+### A. GMM peer groups
+
+**Fit** (`results/peers_summary.json`, `results/ranking_eval_v2.json`):
+- Fitted on 303,787 calibration accounts with at least 2 active days (sample of 100,000, seed 42).
+- **BIC chose K = 16, the largest value in the grid, and was still falling.**
+- Peer points (+3/+2/+1 at the 99th/95th/90th percentile) were committed before any evaluation.
+- 8,761 of the 9,322 report-day alerts have enough history to be scored.
+
+| Ordering (report days) | PR-AUC | False positives deferred at 100% / 95% / 90% recall | Precision in top 100/day | Median rank of hub alerts |
+|---|---|---|---|---|
+| random | 0.0345 | 0.1% / 5.0% / 10.2% | 0.025 | 1,171 |
+| amount | 0.0276 | 0.2% / 3.6% / 5.9% | 0.0375 | 358.5 |
+| v1.1 scorecard | 0.1278 | 0.0% / 3.8% / 33.1% | 0.18 | 11.5 |
+| peer only | 0.1707 | 0.0% / 2.1% / 3.8% | 0.18 | 13 |
+| **scorecard + peer** | **0.1915** | 0.0% / **7.8%** / 28.9% | **0.1875** | 9 |
+
+**Reading:**
+- **What improves:** adding peer points raises PR-AUC by 50% and doubles the false positives deferred at 95% recall (3.8% → 7.8%).
+- **What it costs:** less is deferred at 90% recall (33.1% → 28.9%).
+- **Hubs don't move down.** The planned hub check (share of hubs in the top 100) can't tell the orderings apart: only 15 hub accounts (≥ 100 counterparties) exist on report days, and every ordering puts all of them in the top 100. Their median rank shows peer scoring doesn't push them down, because they are unusual even for their own peer group.
+
+### B. Typology library and retrieval
+
+- **The library:** 12 typologies in `kb/typologies/`, written in my own words from FFIEC, FATF and FinCEN guidance and the AMLworld paper, and reviewed. Each has machine-checkable `evidence_requirements`.
+- **Retrieval:** BM25 + `bge-small` dense search → RRF (k = 60) → `bge-reranker-base`. The query is built from the facts.
+- **Validator:** a cited `[T#]` typology must exist, must have been retrieved for this alert, must meet its evidence requirements, and those facts must be cited. If only the typology fails after the repair, it becomes "unclear".
+
+| Retrieval, 30 hand-written queries (`results/typology_retrieval_eval.json`) | hit@1 | hit@3 |
+|---|---|---|
+| BM25 | 0.867 | 1.000 |
+| dense | 0.667 | 0.900 |
+| hybrid (RRF) | 0.800 | 0.933 |
+| **hybrid + rerank** | **0.900** | **1.000** |
+
+The queries were written after the library and share its vocabulary, which flatters BM25 in particular.
+
+**Typology vs the dataset's true pattern** (`results/typology_accuracy_eval.json`): all 144 true report-day alerts linked to a pattern, single call, facts F1–F7.
+- 123 narratives passed and 21 were repaired.
+- **Accuracy is 4.2%, which equals its ceiling.** The true typology meets its evidence requirements in only 4.2% of cases.
+- 35.4% are "unclear". 60.4% name a different typology that the facts do support, mostly fan-out.
+- Most linked patterns are multi-account schemes (stack 62, gather-scatter 27, bipartite 20). One-hop facts describe what the account itself did, not the scheme. That is why the agents gather two-hop evidence (F9).
+
+### C. Agent graph vs single call (`results/agent_eval.json`, run 1 in `results/agent_eval_run1.json`)
+
+Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. The agent ran until the human-review pause and was not resumed, so no decision was recorded.
+
+| | Single call (facts F1–F7) | Agent graph (F1–F9) |
+|---|---|---|
+| Passed first time / repaired / blocked / degraded | 15 / 5 / 0 / 0 | **19 / 1 / 0 / 0** |
+| First-attempt typology evidence-check failures | 3 | 1 |
+| Multi-hop typologies named (T04–T08) | 0 (not retrievable without F9) | 3 (random chain ×2, stack ×1) |
+| Typology accuracy vs true pattern (4 linked true alerts) / "unclear" | 0 of 4 / 1 of 4 | 0 of 4 / 0 of 4 |
+| LLM calls / tool calls per alert (mean) | 1.25 / 0 | 4.05 / 5.95 |
+| Tokens per alert (mean, input / output) | 2,137 / 475 | 4,834 / 1,036 |
+| Latency per alert (median / max) | 2.3 s / 11.8 s | 7.5 s / 52.8 s |
+
+**Two runs:** in run 1, the agent's typology matched the single call's on **all 20 alerts**. The agent gathered two-hop evidence (F9), but the retrieval query was built only from F1–F7, so multi-hop typologies were never retrieved. With F9 included, 14 of the 20 alerts meet a multi-hop typology's requirements. I fixed the query builder, which was a design gap found in the code, not tuned on labels, and ran again (run 2, above). Run 1 had 16 / 4 first-pass / repaired for the single call and 18 / 2 for the agent.
+
+**Verdict:**
+- **The agent isn't shown to be more accurate.** Only 4 alerts in this sample link to a true pattern, and both methods get 0.
+- **What it adds:** more first-attempt passes, a traceable plan with tool calls, follow-up evidence (two-hop flows, counterparty history), and multi-hop typology claims that are checked against that evidence.
+- **What it costs:** about 3× the LLM calls, 2.3× the input tokens, and 3× the latency.
+
+### v2 limitations
+
+- **Retrieval often puts the wrong typology first.** The reranker tends to rank funnel account (T11) first even when its requirements fail. The validator stops it from being claimed, but it takes a candidate slot.
+- **The multi-hop requirements haven't been reviewed.** The requirements for T04–T08 (on F9) were added in step 3 and are not yet reviewed. T07 "stack" is probably too loose: 2 forwarding receivers are enough.
+- **Typology accuracy is limited by the evidence.** Two-hop flows cover one extra hop in a two-day window; stack and bipartite schemes can span more.
+- **The samples are small and the LLM varies between runs,** so every run is reported. The peer model's K is at the edge of its grid.
+
 ## Run it
 
 ```bash
@@ -118,10 +221,18 @@ uv run python -m src.evaluate         # results/ranking_eval.json, results/recal
 uv run python -m src.db               # read-only evidence DB for the copilot
 uv run python -m eval.narrative_eval  # needs GEMINI_API_KEY in .env (see .env.example)
 uv run streamlit run app/streamlit_app.py
-uv run pytest -q                      # 56 tests, no network
+uv run pytest -q                      # offline: FakeLLM and fake retrieval models
+
+# v2 (set mode: v2 in config.yaml for the app's agent tab)
+uv run python -m src.peers                       # GMM peer groups → data/peers_alerts.parquet, results/peers_summary.json
+uv run python -m src.db                          # rebuild the evidence DB with the peers table
+uv run python -m src.evaluate_v2                 # results/ranking_eval_v2.json
+uv run python -m eval.typology_eval --retrieval  # results/typology_retrieval_eval.json
+uv run python -m eval.typology_eval --accuracy --n 144   # results/typology_accuracy_eval.json (Gemini)
+uv run python -m eval.agent_eval                 # results/agent_eval.json (Gemini)
 ```
 
-The app opens on the demo day with three demo alerts one click away. Their narratives are cached, so the demo works without the LLM.
+The app opens on Demo 1 on the demo day, with three demo alerts one click away. v1 narratives are cached, so the v1 demo works without the LLM. The agent tab needs the LLM and downloads two small retrieval models on first use.
 
 ## Limitations
 
@@ -139,6 +250,7 @@ The app opens on the demo day with three demo alerts one click away. Their narra
 - **Model risk validation:** the scorecard, validator and prompt go through model risk review, with versioning. The scorecard version and prompt hash are already logged on every event.
 - **Shadow mode first:** run beside the current queue, change nothing, and compare analyst outcomes against the ranking for several months.
 - **Sampled QA of low-score alerts:** humans keep reviewing a random sample of the alerts the scorecard puts last, to catch the true cases a coarse score misses.
-- **v2:** a trained model on windowed and graph features, with a date-based split, evaluated **against the v1 scorecard** on the same report days and with the same recall-constrained metric.
+- **Next model:** a trained model on windowed and graph features, with a date-based split, evaluated **against the v1 scorecard** on the same report days and with the same recall-constrained metric.
+- **Agents in production:** the v2 agent graph would run in shadow mode, with its budgets, allowlist and audit trail reviewed by model risk, before any investigator relies on it.
 
 **Docs:** `docs/ARCHITECTURE.md` · `docs/PLAN.md` · `docs/EVAL_AND_INTERVIEW.md` · `docs/PROGRESS.md` · `CLAUDE.md` (rules for the coding assistant)
