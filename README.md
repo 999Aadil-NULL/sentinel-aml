@@ -111,6 +111,13 @@ How these numbers were produced:
 ## v2: peer groups, typology library, investigation agents
 
 v2 adds three components on top of v1.1, all behind `mode: v2` in `config.yaml`. The default is `v1`, which keeps the v1.1 pipeline, results and tests unchanged.
+
+**How to switch to v2:**
+1. In `config.yaml`, change the first line from `mode: v1` to `mode: v2`.
+2. If you haven't built the peer groups yet, run `uv run python -m src.peers`, then `uv run python -m src.db`, which adds the peers table to the evidence DB.
+3. Restart Streamlit: `uv run streamlit run app/streamlit_app.py`. Open the **Agent investigation (v2)** tab and click **Run investigation**. This needs `GEMINI_API_KEY` in `.env`, and the first run downloads two small retrieval models.
+
+To go back, set `mode: v1`. The v1 tab works the same in both modes.
 - **Separate evaluation:** each component is measured as its own method on the same report days. The v1.1 result files are not overwritten.
 - **No labels:** the v2 components don't use labels. Labels are used only to score them.
 - **No model training:** v2 adds an unsupervised peer model, retrieval, and LLM agents.
