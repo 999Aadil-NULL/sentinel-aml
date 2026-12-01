@@ -255,3 +255,36 @@ def test_validator_flags_uncited_summary_with_numbers():
     errs = validate(n, FACTS)
     assert "summary: no fact cited" not in errs
     assert any("missing key figure F1 in_usd" in e for e in errs)  # but prompt v2 requires the key figures
+
+
+# ---------- v2: F7 peer fact ----------
+def test_peer_fact_f7(tmp_path, db):
+    import polars as pl
+
+    from src.db import build_db
+
+    con = connect_ro(db)
+    try:
+        assert len(build_evidence(con, HUB).facts) == 6  # v1 mode: no F7
+        f7 = build_evidence(con, HUB, include_peer=True).facts[-1]  # DB without a peers table
+        assert f7.id == "F7" and "insufficient history" in f7.text
+    finally:
+        con.close()
+    pl.DataFrame({
+        "alert_id": [HUB], "peer_group": [3], "peer_name": ["mid-volume fan-out hubs"],
+        "group_share_pct": [2.1], "misalignment_pct": [99.4], "dev1_feature": ["receivers"], "dev1_z": [4.13],
+        "dev2_feature": ["xccy_share"], "dev2_z": [-3.2], "dev3_feature": ["usd_out"], "dev3_z": [1.04],
+    }).write_parquet(tmp_path / "peers.parquet")  # fmt: skip
+    db2 = build_db(tmp_path / "ev2.duckdb", db.parent / "trans.parquet", db.parent / "alerts.parquet",
+                   tmp_path / "peers.parquet")  # fmt: skip
+    con = connect_ro(db2)
+    try:
+        ev = build_evidence(con, HUB, include_peer=True)
+    finally:
+        con.close()
+    f7 = ev.facts[-1]
+    assert "P3 'mid-volume fan-out hubs' (2.1% of accounts)" in f7.text
+    assert "percentile 99.4" in f7.text and "distinct receivers z=+4.1" in f7.text and "z=-3.2" in f7.text
+    assert f7.values["dev2_z"] == -3.2 and f7.values["dev2_abs_z"] == 3.2
+    errs = validate({"summary": f7.text + " [F7]", "red_flags": []}, ev.facts)
+    assert not [e for e in errs if "does not match" in e], errs  # every number in F7 is in its values
