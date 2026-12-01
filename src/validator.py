@@ -23,9 +23,16 @@ BANNED = [
 ]  # fmt: skip
 MAX_SUMMARY_WORDS = 120
 
-_CITE = re.compile(r"\[(F\d+)\]")
+_CITE_GROUP = re.compile(r"\[\s*(F\d+(?:\s*[,;]\s*F\d+)*)\s*\]")  # [F1] or [F1, F2]
+
+
+def cited_ids(text: str) -> list[str]:
+    """All fact ids cited in text, accepting both [F1] and grouped [F1, F2] forms."""
+    return [i for g in _CITE_GROUP.findall(text) for i in re.split(r"\s*[,;]\s*", g)]
+
+
 _STRIP = [
-    re.compile(r"\[F\d+\]"),  # citations
+    _CITE_GROUP,  # citations, incl. grouped [F1, F2]
     re.compile(r"\bF\d+\b"),  # bare fact ids
     re.compile(r"\b\d{4}-\d{2}-\d{2}\b"),  # dates
     re.compile(r"\bR\d_[A-Z_]+\b"),  # rule ids
@@ -75,14 +82,14 @@ def validate(narr: dict[str, Any], facts: list[Fact]) -> list[str]:
                 errors.append(f"{where}: number {n:g} does not match any value in the cited facts")
 
     summary = narr.get("summary", "")
-    s_ids = _CITE.findall(summary)
+    s_ids = cited_ids(summary)
     check_cites("summary", s_ids)
     check_numbers("summary", summary, vals(s_ids))
     if len(summary.split()) > MAX_SUMMARY_WORDS:
         errors.append(f"summary: {len(summary.split())} words (max {MAX_SUMMARY_WORDS})")
 
     for k, rf in enumerate(narr.get("red_flags", []), start=1):
-        ids = list(dict.fromkeys(list(rf.get("fact_ids", [])) + _CITE.findall(rf.get("text", ""))))
+        ids = list(dict.fromkeys(list(rf.get("fact_ids", [])) + cited_ids(rf.get("text", ""))))
         if not ids:
             errors.append(f"red_flag {k}: no fact cited")
         check_cites(f"red_flag {k}", ids)
@@ -90,7 +97,7 @@ def validate(narr: dict[str, Any], facts: list[Fact]) -> list[str]:
 
     for field in ("missing_information", "next_steps"):
         for k, t in enumerate(narr.get(field, []), start=1):
-            check_cites(f"{field} {k}", _CITE.findall(t))
+            check_cites(f"{field} {k}", cited_ids(t))
             check_numbers(f"{field} {k}", t, all_vals)
 
     blob = " ".join(

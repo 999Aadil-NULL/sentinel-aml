@@ -232,3 +232,12 @@ def test_narrative_llm_unavailable_degrades_to_facts_only(ev):
 
     out = draft_narrative(ev, DownLLM())
     assert out["status"] == "unavailable" and out["narrative"] is None and "503" in out["errors"][0]
+
+
+def test_validator_accepts_grouped_citations():
+    """Regression: Gemini writes [F1, F3]; numbers from either cited fact must be accepted."""
+    n = good()
+    n["summary"] = "Received 14 transfers totalling 182,340 USD and sent 94% on [F1, F3]."
+    assert validate(n, FACTS) == []
+    n["summary"] = "Received 14 transfers [F1, F9]."
+    assert any("unknown fact F9" in e for e in validate(n, FACTS))
