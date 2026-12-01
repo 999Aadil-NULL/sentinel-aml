@@ -195,3 +195,12 @@ def test_draft_v3_blocks_on_wrong_numbers(index):
     n["summary"] = n["summary"].replace("3,109", "9,999")
     out = draft_narrative_v3(evidence(), FakeLLM([json.dumps(n)]), index)
     assert out["status"] == "blocked" and out["narrative"] is None
+
+
+def test_query_includes_two_hop_evidence():
+    """Regression (v2 step 5): F9 must reach the retrieval query, or multi-hop typologies are never offered."""
+    f9 = Fact(id="F9", text="", values={"n_receivers_2d": 865, "n_forwarding": 392, "n_second_hop": 627,
+                                        "n_converging": 27, "n_return": 1}, query_name="q", params=[])  # fmt: skip
+    q = build_query(evidence().facts + [f9])
+    assert "392 receivers sent on to 627 further accounts" in q and "split and recombined" in q
+    assert "round trip" in q and "layer" not in build_query(evidence().facts)

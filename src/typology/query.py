@@ -50,6 +50,25 @@ def build_query(facts: list[Any]) -> str:
         parts.append(f"Bitcoin high-risk payment format {hr:,.0f} transactions, virtual assets")
     if f4.get("n_currency_change", 0):
         parts.append(f"currency change {f4['n_currency_change']:,.0f}")
+    # two-hop evidence (F9, agent tool two_hop_flow) and counterparty history (F8): added in v2 step 5,
+    # after the agent eval showed retrieval never offered multi-hop typologies because F9 was not in the query
+    f8, f9 = v.get("F8", {}), v.get("F9", {})
+    fwd, hop2 = f9.get("n_forwarding", 0), f9.get("n_second_hop", 0)
+    if fwd:
+        parts.append(
+            f"receivers forward the money onward: {fwd:,.0f} receivers sent on to {hop2:,.0f} further "
+            "accounts, a further layer of accounts, layering"
+        )
+        if r and r <= 3:
+            parts.append("chain of hops through accounts")
+    if f9.get("n_converging", 0):
+        parts.append(
+            f"onward payments converge on {f9['n_converging']:,.0f} common accounts, split and recombined"
+        )
+    if f9.get("n_return", 0):
+        parts.append("money comes back to the originating account, round trip")
+    if f8.get("n_alerted_counterparties", 0):
+        parts.append(f"{f8['n_alerted_counterparties']:,.0f} counterparties were themselves alerted")
     if "F7" in t and "Largest deviations:" in t["F7"]:
         parts.append("peer deviation " + t["F7"].split("Largest deviations:")[1].strip().rstrip("."))
     return "; ".join(parts) or "unclear activity"
