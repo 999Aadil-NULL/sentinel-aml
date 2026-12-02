@@ -255,6 +255,11 @@ Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. 
 - **Typology accuracy is limited by the evidence.** Two-hop flows cover one extra hop in a two-day window; stack and bipartite schemes can span more.
 - **The samples are small and the LLM varies between runs,** so every run is reported. The peer model's K is at the edge of its grid.
 
+### Recorded runs and the quota guard
+
+- **Quota guard.** The first HTTP 429 from Gemini stops all further LLM calls for that session (one browser session in the app, one script run otherwise). A 429 is not retried; only 500/503 are. The agent graph then falls back to the facts-only path without calling the API. If `eval.agent_eval` hits a 429, it stops and writes `results/agent_eval_aborted_quota.json`, never `results/agent_eval.json`.
+- **Recorded runs.** `python -m src.agents.replay` records the full investigation (timeline, tool calls, typology cards, narrative, validation, audit events) for the 3 demo alerts into `results/agent_demo_recordings.json`. Only complete runs are saved: paused for review, not degraded, and a narrative that passed or was repaired. When the LLM is unavailable (no key, API error, or quota guard tripped), the agent tab replays the recorded run with a **recorded run** badge. You can also pick it with the "Replay recorded run" toggle. A replay makes no LLM or tool calls. The code validator re-checks the recorded narrative against the recorded facts, and the investigator's decision is still required and is logged with `recorded_run: true`.
+
 ### v2 next steps
 
 - **Choose typologies by retrieval score among the claimable ones (not implemented).** Today the system takes retrieval's top 3 and keeps those whose evidence requirements pass. The alternative is to run the requirement checks on all 12 typologies first, then rank only the claimable ones by retrieval score. This would stop typologies that can't be claimed, such as funnel account (T11), from using up candidate slots. On the claimability eval, top-1 and top-3 accuracy would be capped by the two-hop ceiling (43%), not by retrieval.
@@ -284,6 +289,7 @@ uv run python -m src.evaluate_v2                 # results/ranking_eval_v2.json
 uv run python -m eval.typology_eval --retrieval  # results/typology_retrieval_eval.json
 uv run python -m eval.typology_eval --accuracy --n 144   # results/typology_accuracy_eval.json (Gemini)
 uv run python -m eval.typology_claimability_eval # results/typology_claimability_eval.json (no LLM)
+uv run python -m src.agents.replay              # record the 3 demo investigations → results/agent_demo_recordings.json (Gemini)
 uv run python -m eval.agent_eval                 # results/agent_eval.json (Gemini)
 ```
 

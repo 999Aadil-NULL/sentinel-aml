@@ -18,7 +18,7 @@ if str(ROOT) not in sys.path:
 import polars as pl  # noqa: E402
 import streamlit as st  # noqa: E402
 
-from app.agent_tab import render_agent_tab  # noqa: E402
+from app.agent_tab import render_agent_tab, session_guard  # noqa: E402
 from src.audit import AuditLog  # noqa: E402
 from src.common import load_config  # noqa: E402
 from src.db import connect_ro, default_db_path  # noqa: E402
@@ -211,7 +211,7 @@ with right:
 
             with st.spinner(f"Drafting with {model}…"):
                 try:
-                    llm = GeminiLLM(model=model)
+                    llm = GeminiLLM(model=model, guard=session_guard())  # 429 -> no more calls this session
                 except RuntimeError as e:
                     llm = None
                     res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],

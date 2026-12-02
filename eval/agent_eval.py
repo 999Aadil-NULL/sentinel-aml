@@ -8,6 +8,10 @@ Agent = the LangGraph investigation (triage, evidence + tools F8/F9, typology, w
 the human-review interrupt; it is NOT resumed, so no decision is recorded. Agent audit events and
 checkpoints go to separate eval files (data/audit_eval.duckdb, data/checkpoints_eval.sqlite).
 Labels/patterns are read only to score typology accuracy (evaluation only).
+
+Quota guard: one QuotaGuard for the whole run. On the first HTTP 429 the run stops (no retries, no further
+LLM calls); the partial result is written to results/agent_eval_aborted_quota.json and results/agent_eval.json
+is NOT written. --pause waits between alerts (outside every timed region) to stay under per-minute limits.
 """
 
 from __future__ import annotations
@@ -53,7 +57,7 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def run(fake: bool) -> dict[str, Any]:
+def run(fake: bool, pause_s: float = 0.0) -> dict[str, Any]:
     from src.agents.graph import Deps, build_graph, make_checkpointer, start_investigation
     from src.audit import AuditLog
     from src.db import connect_ro, default_db_path
@@ -74,9 +78,9 @@ def run(fake: bool) -> dict[str, Any]:
 
         llm = FakeLLM(['{"tool_calls": []}'])
     else:
-        from src.llm import GeminiLLM
+        from src.llm import GeminiLLM, QuotaGuard
 
-        llm = GeminiLLM()
+        llm = GeminiLLM(guard=QuotaGuard())
     audit = AuditLog(ROOT / "data/audit_eval.duckdb")
     app = build_graph(
         Deps(db_path=default_db_path(), llm=llm, index=index, audit=audit),
@@ -91,6 +95,8 @@ def run(fake: bool) -> dict[str, Any]:
     con = connect_ro(default_db_path())
     try:
         for i, aid in enumerate(ids, 1):
+            if i > 1 and pause_s:
+                time.sleep(pause_s)  # rate pacing between alerts; not inside any timed region
             ev = build_evidence(con, aid, include_peer=True)
             res = draft_narrative_v3(ev, llm, index)
             tid = (res["narrative"] or {}).get("typology_id")
@@ -149,11 +155,17 @@ def run(fake: bool) -> dict[str, Any]:
                 f"{tid_a!s:<8} llm={st.get('llm_calls')} tools={st.get('tool_calls')} {lat:.1f}s"
                 + (" DEGRADED" if st.get("degraded") else "")
             )
+            if getattr(llm, "guard", None) is not None and llm.guard.tripped:
+                print(f"quota guard tripped after alert {i}: {llm.guard.reason}. Stopping.")
+                break
     finally:
         con.close()
+    guard = getattr(llm, "guard", None)
     return {
         "meta": meta(cfg),
         "model": llm.name,
+        "aborted": f"quota guard tripped: {guard.reason}" if guard is not None and guard.tripped else None,
+        "n_alerts_run": len(agent),
         "sample": "results/narrative_eval.json alerts (20, report days)",
         "agent_not_resumed": True,
         "labels_and_patterns_used_for": "typology accuracy only",
@@ -166,9 +178,13 @@ def run(fake: bool) -> dict[str, Any]:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--fake", action="store_true")
+    ap.add_argument("--pause", type=float, default=20.0, help="seconds between alerts (live runs)")
     a = ap.parse_args()
-    out = run(a.fake)
-    if not a.fake:
+    out = run(a.fake, 0.0 if a.fake else a.pause)
+    if out["aborted"]:
+        write_json("results/agent_eval_aborted_quota.json", out)
+        print(f"ABORTED ({out['aborted']}): wrote results/agent_eval_aborted_quota.json, not agent_eval.json")
+    elif not a.fake:
         write_json("results/agent_eval.json", out)
     for k in ("single_call", "agent"):
         print(k, json.dumps(out[k]))

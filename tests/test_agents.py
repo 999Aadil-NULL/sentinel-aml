@@ -200,3 +200,135 @@ def test_two_hop_flow_reports_forwarding_share(db):
     assert "sent on at least 50% of what this account sent them" in f["text"]
     errs = validate({"summary": f["text"] + " [F9]", "red_flags": []}, [Fact(**f)])
     assert not [e for e in errs if "does not match" in e], errs  # every number in F9 is in its values
+
+
+# ---------- quota guard (429 -> no further LLM calls in the session) ----------
+def _gemini(generate, guard=None):
+    from types import SimpleNamespace
+
+    from src.llm import GeminiLLM, QuotaGuard
+
+    llm = object.__new__(GeminiLLM)  # no key / network: the client is a stub
+    llm.name, llm.guard = "gemini-test", guard if guard is not None else QuotaGuard()
+    llm._client = SimpleNamespace(models=SimpleNamespace(generate_content=generate))
+    return llm
+
+
+def _counting(errors_then_ok):
+    from types import SimpleNamespace
+
+    calls = []
+
+    def generate(**kw):
+        calls.append(kw)
+        if len(calls) <= len(errors_then_ok):
+            raise errors_then_ok[len(calls) - 1]
+        um = SimpleNamespace(prompt_token_count=1, candidates_token_count=1, thoughts_token_count=0)
+        return SimpleNamespace(text="{}", usage_metadata=um)
+
+    return generate, calls
+
+
+def _err(code):
+    from google.genai import errors
+
+    status = {429: "RESOURCE_EXHAUSTED", 503: "UNAVAILABLE"}[code]
+    cls = errors.ClientError if code < 500 else errors.ServerError
+    return cls(code, {"error": {"code": code, "message": "test", "status": status}})
+
+
+def test_quota_guard_stops_llm_calls_after_first_429():
+    from src.llm import QuotaExhausted
+
+    gen, calls = _counting([_err(429)])
+    llm = _gemini(gen)
+    with pytest.raises(QuotaExhausted):
+        llm.complete("p")
+    assert len(calls) == 1 and llm.guard.tripped  # a 429 is not retried
+    with pytest.raises(QuotaExhausted):
+        llm.complete("p")
+    other = _gemini(gen, guard=llm.guard)  # another client in the same session shares the guard
+    with pytest.raises(QuotaExhausted):
+        other.complete("p")
+    assert len(calls) == 1  # no API call after the 429
+
+
+def test_transient_503_is_still_retried(monkeypatch):
+    from src.llm import GeminiLLM
+
+    monkeypatch.setattr(GeminiLLM, "BACKOFF_S", 0.0)
+    gen, calls = _counting([_err(503)])
+    llm = _gemini(gen)
+    assert llm.complete("p").text == "{}" and len(calls) == 2 and not llm.guard.tripped
+
+
+def test_graph_makes_no_llm_call_after_429_and_still_pauses(db, tmp_path, index):
+    gen, calls = _counting([_err(429)] * 10)
+    _, _, res, audit = run(db, tmp_path, index, _gemini(gen))
+    assert len(calls) == 1  # triage's call hit the 429; the degraded single-call path made no API call
+    assert res["degraded"] and "QuotaExhausted" in res["degrade_reason"]
+    assert res["status"] == "unavailable" and "__interrupt__" in res
+
+
+# ---------- recorded runs (replay) ----------
+def test_record_and_replay_roundtrip(db, tmp_path, index, f6):
+    from src.agents.replay import is_complete, load_recordings, record_investigation, save_recordings
+
+    audit = AuditLog(tmp_path / "audit.duckdb")
+    deps = Deps(db_path=db, llm=FakeLLM([PLAN, NO_FOLLOWUP, UNCLEAR, narrative(f6)]), index=index, audit=audit)
+    app = build_graph(deps, make_checkpointer(tmp_path / "cp.sqlite"))
+    rec = record_investigation(app, HUB, "rec1", "fake", audit)
+    assert is_complete(rec) == (True, "ok")
+    nodes = [s["node"] for s in rec["steps"]]
+    assert nodes[0] == "load_alert" and nodes[-1] == "__interrupt__" and "validator" in nodes
+    st = rec["state"]
+    assert st["status"] == "passed" and st["draft"]["narrative"]["typology_id"] == "unclear"
+    assert [t["tool"] for t in st["tool_log"]] == ["account_legs", "prior_alerts", "typology_search"]
+    assert len(st["llm_log"]) == 4 and st["typology_hits"] and st["validation"]["errors"] == []
+    assert {e["event"] for e in rec["audit"]} >= {"agent_step", "tool_call", "llm_call", "validation"}
+
+    path = tmp_path / "rec.json"
+    save_recordings({HUB: rec}, path)
+    back = load_recordings(path)[HUB]
+    assert back["state"]["draft"] == st["draft"] and back["steps"] == rec["steps"]
+
+    # a degraded run is never saved as a recording
+    down_app = build_graph(Deps(db_path=db, llm=DownLLM(), index=index, audit=audit),
+                           make_checkpointer(tmp_path / "cp2.sqlite"))  # fmt: skip
+    bad = record_investigation(down_app, HUB, "rec2", "down", audit)
+    ok, why = is_complete(bad)
+    assert not ok and why.startswith("degraded")
+
+
+def test_replay_renders_recorded_badge_and_records_decision(db, tmp_path, index, f6):
+    from streamlit.testing.v1 import AppTest
+
+    from src.agents.replay import record_investigation, save_recordings
+
+    audit = AuditLog(tmp_path / "audit.duckdb")
+    deps = Deps(db_path=db, llm=FakeLLM([PLAN, NO_FOLLOWUP, UNCLEAR, narrative(f6)]), index=index, audit=audit)
+    rec = record_investigation(build_graph(deps, make_checkpointer(tmp_path / "cp.sqlite")), HUB, "rec1", "fake", audit)
+    save_recordings({HUB: rec}, tmp_path / "rec.json")
+
+    def page(rec_path, audit_path, kb_path):
+        import json as _json
+        from pathlib import Path as _P
+
+        from app import agent_tab
+        from src.audit import AuditLog as _A
+        from src.typology.kb import load_kb as _lk
+
+        agent_tab.get_kb = lambda: {t.id: t for t in _lk(_P(kb_path))}
+        r = _json.loads(_P(rec_path).read_text(encoding="utf-8"))["recordings"]["2022-09-02|70_FANIN01"]
+        agent_tab.render_replay(r, r["alert_id"], "Test.", _A(audit_path))
+
+    at = AppTest.from_function(page, args=(str(tmp_path / "rec.json"), str(tmp_path / "audit.duckdb"),
+                                           str(FIX / "kb")), default_timeout=60).run()  # fmt: skip
+    assert not at.exception, at.exception
+    md = " ".join(m.value for m in at.markdown)
+    assert "recorded run" in md and "re-checked now by the code validator: 0 errors" in md
+    at.text_area[0].input("checked the recorded facts")
+    next(b for b in at.button if b.label == "Escalate").click().run()
+    assert not at.exception, at.exception
+    d = [e for e in audit.events(HUB) if e["event"] == "decision"]
+    assert len(d) == 1 and '"recorded_run": true' in d[0]["payload_json"] and d[0]["actor"] == "investigator"

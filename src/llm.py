@@ -26,6 +26,24 @@ class LLM(Protocol):
     def complete(self, prompt: str, schema: Any | None = None) -> LLMResponse: ...
 
 
+class QuotaExhausted(RuntimeError):
+    """Raised on HTTP 429 and on every later call in the same session: no further LLM calls are made."""
+
+
+@dataclass
+class QuotaGuard:
+    """Session-wide stop switch. Tripped by the first 429; once tripped, no client sharing it calls the API.
+
+    One guard per session: per Streamlit browser session (st.session_state), per script run otherwise.
+    """
+
+    tripped: bool = False
+    reason: str = ""
+
+    def trip(self, reason: str) -> None:
+        self.tripped, self.reason = True, reason[:200]
+
+
 class FakeLLM:
     """Returns canned responses in order (the last one repeats). Records every prompt it receives."""
 
@@ -44,9 +62,9 @@ class GeminiLLM:
     """google-genai client; model id from .env (GEMINI_MODEL), temperature 0, JSON output."""
 
     MAX_RETRIES = 4
-    BACKOFF_S = 3.0  # 3, 6, 12, 24 s
+    BACKOFF_S = 3.0  # 3, 6, 12, 24 s (500/503 only; a 429 is never retried)
 
-    def __init__(self, model: str | None = None):
+    def __init__(self, model: str | None = None, guard: QuotaGuard | None = None):
         from dotenv import load_dotenv
         from google import genai
 
@@ -56,8 +74,14 @@ class GeminiLLM:
             raise RuntimeError("GEMINI_API_KEY is not set (put it in .env, which is gitignored)")
         self.name = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
         self._client = genai.Client(api_key=key)
+        self.guard = guard if guard is not None else QuotaGuard()
+
+    def _stopped(self) -> str:
+        return f"LLM calls stopped for this session after a 429 ({self.guard.reason})"
 
     def complete(self, prompt: str, schema: Any | None = None) -> LLMResponse:
+        if self.guard.tripped:  # quota guard: no API call once a 429 was seen in this session
+            raise QuotaExhausted(self._stopped())
         from google.genai import types
 
         cfg = types.GenerateContentConfig(
@@ -72,8 +96,11 @@ class GeminiLLM:
             try:
                 resp = self._client.models.generate_content(model=self.name, contents=prompt, config=cfg)
                 break
-            except errors.APIError as e:  # retry only transient overload / rate-limit errors
-                if e.code not in (429, 500, 503) or i == self.MAX_RETRIES:
+            except errors.APIError as e:
+                if e.code == 429:  # quota / rate limit: stop this session's LLM calls, do not retry
+                    self.guard.trip(f"429 {e.status or ''} {e.message or ''}".strip())
+                    raise QuotaExhausted(self._stopped()) from e
+                if e.code not in (500, 503) or i == self.MAX_RETRIES:  # retry only transient overload
                     raise
                 time.sleep(self.BACKOFF_S * 2**i)
         dt = time.perf_counter() - t0

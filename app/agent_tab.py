@@ -2,8 +2,14 @@
 interrupt, shows a live timeline, typology cards, the narrative with [F#]/[T#] chips and the validator
 status, and resumes the paused graph from the decision buttons. The v1 tab is untouched.
 
-Heavy resources (embedding + reranker models, Gemini client, compiled graph) load only when an
-investigation is started, and are cached for the session.
+Heavy resources (embedding + reranker models) load only when an investigation is started and are cached;
+the Gemini client and graph are per browser session and share that session's quota guard (after a 429,
+no further LLM calls are made in the session).
+
+Replay: the demo alerts have recorded investigations (results/agent_demo_recordings.json, written by
+`python -m src.agents.replay`). When the LLM is unavailable (no key, API down, or the quota guard tripped)
+the recorded run is shown with a "recorded run" badge; the presenter can also choose it with the toggle.
+A replay makes no LLM or tool calls; the narrative is re-checked by the code validator.
 """
 
 from __future__ import annotations
@@ -14,9 +20,11 @@ from typing import Any
 import polars as pl
 import streamlit as st
 
+from src.agents.replay import load_recordings
 from src.audit import AuditLog
 from src.db import connect_ro, default_db_path
-from src.evidence import Fact, build_evidence
+from src.evidence import Evidence, Fact, build_evidence
+from src.llm import QuotaGuard
 from src.ui_support import facts_markdown, render_citations_v2, requirement_rows
 
 STATUS = {
@@ -48,12 +56,40 @@ def get_index():
 
 
 @st.cache_resource(show_spinner=False)
-def get_app(model: str):
-    from src.agents.graph import Deps, build_graph, make_checkpointer
-    from src.llm import GeminiLLM
+def get_kb() -> dict[str, Any]:
+    from src.typology.kb import load_kb
 
-    deps = Deps(db_path=default_db_path(), llm=GeminiLLM(model=model), index=get_index(), audit=AuditLog())
-    return build_graph(deps, make_checkpointer()), deps
+    return {t.id: t for t in load_kb()}
+
+
+@st.cache_data(show_spinner=False)
+def recordings() -> dict[str, dict[str, Any]]:
+    return load_recordings()
+
+
+def session_guard() -> QuotaGuard:
+    """One quota guard per browser session, shared by both tabs' Gemini clients."""
+    return st.session_state.setdefault("llm_guard", QuotaGuard())
+
+
+def llm_down_reason() -> str | None:
+    g = session_guard()
+    if g.tripped:
+        return f"quota guard tripped after a 429 ({g.reason}); no further LLM calls in this session"
+    return st.session_state.get("llm_unavailable")
+
+
+def get_app(model: str):
+    """Graph + Gemini client for this browser session (the client carries the session's quota guard)."""
+    k = f"agent_app::{model}"
+    if k not in st.session_state:
+        from src.agents.graph import Deps, build_graph, make_checkpointer
+        from src.llm import GeminiLLM
+
+        llm = GeminiLLM(model=model, guard=session_guard())
+        deps = Deps(db_path=default_db_path(), llm=llm, index=get_index(), audit=AuditLog())
+        st.session_state[k] = (build_graph(deps, make_checkpointer()), deps)
+    return st.session_state[k]
 
 
 def _node_line(node: str, up: dict[str, Any]) -> str:
@@ -129,10 +165,10 @@ def _typology_cards(state: dict[str, Any], kb: dict[str, Any] | None) -> None:
                     st.markdown(f"❌ {p}")
 
 
-def _narrative(state: dict[str, Any], model: str) -> None:
+def _narrative(state: dict[str, Any], model: str, extra: list[str] | None = None) -> None:
     status = state.get("status")
     color, label = STATUS.get(status, ("gray", str(status)))
-    badges = [f":{color}-badge[{label}]", f":violet-badge[model: {model}]"]
+    badges = [*(extra or []), f":{color}-badge[{label}]", f":violet-badge[model: {model}]"]
     if state.get("degraded"):
         badges.append(":orange-badge[degraded to the fixed path]")
     draft = state.get("draft") or {}
@@ -165,6 +201,80 @@ def _narrative(state: dict[str, Any], model: str) -> None:
                 st.markdown(f"- {e}")
 
 
+def revalidate(state: dict[str, Any], kb: dict[str, Any]) -> list[str] | None:
+    """Re-run the code validator on a recorded narrative against the recorded facts (no LLM)."""
+    from src.agents.graph import available_evidence, evidence_of
+    from src.typology.narrative import validate_v3
+
+    n = (state.get("draft") or {}).get("narrative")
+    if not n:
+        return None
+    ev: Evidence = evidence_of(state)
+    return validate_v3(n, ev, kb, [h["id"] for h in state.get("typology_hits", [])], available_evidence(state))
+
+
+def render_replay(rec: dict[str, Any], alert_id: str, why: str, audit: AuditLog | None = None) -> None:
+    state, kb, audit = rec["state"], get_kb(), audit or AuditLog()
+    st.markdown(f":orange-badge[▶ recorded run] :gray-badge[recorded {rec['recorded_at']}] "
+                f":violet-badge[model: {rec['model']}]")  # fmt: skip
+    st.caption(f"{why} Replayed from `results/agent_demo_recordings.json` (run `{rec['run_id']}`, recorded "
+               "once with the live graph). No LLM or tool calls are made now.")  # fmt: skip
+    with st.status("Recorded investigation: paused for your review", state="complete", expanded=False):
+        for s_ in rec["steps"]:
+            st.write(_node_line(s_["node"], s_["update"]))
+    with st.expander("Timeline: tool and LLM calls (recorded)", expanded=True):
+        _timeline(state)
+    _typology_cards(state, kb)
+    st.markdown("### Agent narrative")
+    errs = revalidate(state, kb)
+    recheck = [] if errs is None else [":green-badge[re-checked now by the code validator: 0 errors]"
+                                        if not errs else f":red-badge[re-check: {len(errs)} error(s)]"]  # fmt: skip
+    _narrative(state, rec["model"], [":orange-badge[recorded run]", *recheck])
+    if errs:
+        with st.expander("Re-check findings"):
+            for e in errs:
+                st.markdown(f"- {e}")
+    facts = [Fact(**f) for f in {f["id"]: f for f in state.get("facts", [])}.values()]
+    with st.expander(f"Evidence facts ({len(facts)})"):
+        st.markdown(facts_markdown(sorted(facts, key=lambda f: int(f.id[1:]))))
+
+    st.markdown("### Investigator decision")
+    dk = f"replay_decision::{alert_id}::{rec['run_id']}"
+    if st.session_state.get(dk):
+        d = st.session_state[dk]
+        st.success(f"Recorded: {d['decision']} · “{d['note']}” (logged to the audit trail, marked recorded run)")
+    else:
+        with st.form(f"replay_decision_{alert_id}", clear_on_submit=True):
+            note = st.text_area("Note (required)", placeholder="Why? What did you check?")
+            cols = st.columns(3)
+            choice = None
+            for c, (label, val) in zip(cols, DECISIONS.items(), strict=True):
+                if c.form_submit_button(label, use_container_width=True):
+                    choice = val
+        if choice:
+            if not note.strip():
+                st.error("Please add a note: every decision needs a reason for the audit trail.")
+            else:
+                d = {"decision": choice, "note": note.strip()}
+                audit.append(alert_id, "investigator", "decision",
+                                  d | {"run_id": rec["run_id"], "recorded_run": True,
+                                       "graph_status": state.get("status")},
+                                  (state.get("alert_row") or {}).get("scorecard_version"))  # fmt: skip
+                st.session_state[dk] = d
+                st.rerun()
+    with st.expander("Audit trail for this investigation"):
+        evs = list(rec.get("audit", []))
+        evs += [{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"], "payload_json": e["payload_json"]}
+                for e in audit.events(alert_id)
+                if '"recorded_run": true' in e["payload_json"] and f'"run_id": "{rec["run_id"]}"' in e["payload_json"]]  # fmt: skip
+        if evs:
+            st.dataframe(pl.DataFrame([{"ts": e["ts"], "actor": e["actor"], "event": e["event"],
+                                        "payload": e["payload_json"][:200]} for e in evs]),
+                         hide_index=True, use_container_width=True)  # fmt: skip
+        else:
+            st.caption("No events.")
+
+
 def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
     mode = cfg.get("mode", "v1")
     p = peer_fact(alert_id) if mode == "v2" else None
@@ -183,15 +293,26 @@ def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
     st.caption("Agents plan and gather evidence through allowlisted read-only tools; the code validator is the "
                "final gate; the graph pauses for you before anything is decided.")  # fmt: skip
 
+    rec = recordings().get(alert_id)
+    down = llm_down_reason()
+    if down:
+        st.warning(f"LLM unavailable: {down}."
+                   + (" Showing the recorded run." if rec else " No recorded run for this alert."))  # fmt: skip
+    if rec:
+        if down:
+            return render_replay(rec, alert_id, "The LLM is unavailable, so this is the recorded run.")
+        if st.toggle("Replay recorded run (no LLM calls)", key=f"replay_{alert_id}"):
+            return render_replay(rec, alert_id, "Replay selected.")
+
     key = f"agent_thread::{alert_id}"
-    if st.button("Run investigation", type="primary", key=f"run_{alert_id}"):
-        from src.agents.graph import stream_investigation
+    if st.button("Run investigation", type="primary", key=f"run_{alert_id}", disabled=bool(down)):
+        from src.agents.graph import snapshot, stream_investigation
 
         try:
             app, _ = get_app(model)
-        except RuntimeError as e:
-            st.error(f"Cannot start the agents: {e}")
-            return
+        except RuntimeError as e:  # e.g. no API key
+            st.session_state["llm_unavailable"] = f"cannot start the Gemini client ({e})"
+            st.rerun()
         with st.status("Investigating…", expanded=True) as box:
             for node, up in stream_investigation(app, alert_id):
                 if node == "__thread__":
@@ -199,6 +320,12 @@ def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
                     continue
                 box.write(_node_line(node, up if isinstance(up, dict) else {}))
             box.update(label="Investigation paused for your review", state="complete", expanded=False)
+        state, _, _ = snapshot(app, st.session_state[key])
+        if session_guard().tripped or state.get("status") == "unavailable":  # 429, or the API is down
+            if not session_guard().tripped:
+                st.session_state["llm_unavailable"] = f"the API call failed ({state.get('degrade_reason')})"
+            if rec:
+                st.rerun()  # switch to the recorded run
 
     thread_id = st.session_state.get(key)
     if not thread_id:
