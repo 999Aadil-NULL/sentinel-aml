@@ -14,7 +14,6 @@ A replay makes no LLM or tool calls; the narrative is re-checked by the code val
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import polars as pl
@@ -31,7 +30,10 @@ from src.ui_support import (
     md_table,
     red_flag_markdown,
     render_citations_v2,
+    requirement_html,
     requirement_rows,
+    tool_calls_html,
+    typology_queries,
 )
 
 STATUS = {
@@ -131,16 +133,17 @@ def _timeline(state: dict[str, Any]) -> None:
     tl = state.get("tool_log", [])
     if tl:
         st.markdown("**Tool calls** (allowlisted, read-only, scoped to this alert)")
-        st.markdown(md_table([{
-            "node": t.get("node"), "tool": f"`{t.get('tool')}`",
-            "params": json.dumps({k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")}),
-            "rows": t.get("rows"), "facts": ", ".join(t.get("fact_ids") or []),
-            "latency s": t.get("latency_s"), "note": t.get("error") or t.get("skipped") or "",
-        } for t in tl]))  # fmt: skip  (markdown table: cells wrap, nothing truncated)
+        # fixed column widths, cells wrap, params cut to 60 characters (full typology query below)
+        st.markdown(tool_calls_html(tl), unsafe_allow_html=True)
+        queries = typology_queries(tl)
+        if queries:
+            with st.expander("Typology search query"):
+                for q in queries:
+                    st.code(q, language=None, wrap_lines=True)
     ll = state.get("llm_log", [])
     if ll:
         st.markdown("**LLM calls**")
-        st.markdown(md_table([{"node": r.get("node"), "model": r.get("model"), "latency s": r.get("latency_s"),
+        st.markdown(md_table([{"node": r.get("node"), "model": r.get("model"), "latency (s)": r.get("latency_s"),
                                "input tokens": fmt_num(r.get("input_tokens") or 0),
                                "output tokens": fmt_num(r.get("output_tokens") or 0)} for r in ll]))  # fmt: skip
     st.caption(f"Budgets: LLM calls {state.get('llm_calls', 0)}/6 · tool calls {state.get('tool_calls', 0)}/8 · 60 s")
@@ -167,7 +170,7 @@ def _typology_cards(state: dict[str, Any], kb: dict[str, Any] | None) -> None:
             t = (kb or {}).get(h["id"])
             if t is not None:
                 for r in requirement_rows(t, facts, avail):
-                    st.markdown(f"{'✅' if r['ok'] else '❌'} `{r['requirement']}` · {r['value']}")
+                    st.markdown(requirement_html(r), unsafe_allow_html=True)
             else:
                 for p in h.get("problems", []):
                     st.markdown(f"❌ {p}")

@@ -5,6 +5,7 @@ citation rendering and the money-flow picture. Kept out of the Streamlit file so
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import math
 import re
@@ -144,6 +145,72 @@ def md_table(rows: list[dict[str, Any]]) -> str:
     out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
     out += ["| " + " | ".join(cell(r.get(c)) for c in cols) + " |" for r in rows]
     return "\n".join(out)
+
+
+def shorten(s: str, n: int = 60) -> str:
+    """At most n characters; longer text is cut and ends with '…'."""
+    s = str(s)
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def tool_params_text(t: dict[str, Any]) -> str:
+    """A tool call's parameters without the scope (account/day, always the alert's own)."""
+    return json.dumps({k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")})
+
+
+def typology_queries(tool_log: list[dict[str, Any]]) -> list[str]:
+    """Full query text of every typology_search call (shown in an expander below the table)."""
+    calls = [t for t in tool_log if t.get("tool") == "typology_search"]
+    return [str((t.get("params") or {}).get("query", "")) for t in calls]
+
+
+# compact fixed widths; params and note share the rest of the row (table-layout: fixed -> no overflow)
+TOOL_COLS: list[tuple[str, str | None]] = [
+    ("node", "9.5rem"), ("tool", "10.5rem"), ("params", None), ("rows", "3.5rem"),
+    ("facts", "7rem"), ("latency (s)", "5.5rem"), ("note", None),
+]  # fmt: skip
+
+
+def tool_calls_html(tool_log: list[dict[str, Any]], params_max: int = 60) -> str:
+    """The tool-call table as HTML: fixed column widths, fits the tab width, every cell wraps."""
+    rows = [
+        {
+            "node": t.get("node"),
+            "tool": f"<code>{html.escape(str(t.get('tool')))}</code>",
+            "params": html.escape(shorten(tool_params_text(t), params_max)),
+            "rows": t.get("rows"),
+            "facts": ", ".join(t.get("fact_ids") or []),
+            "latency (s)": t.get("latency_s"),
+            "note": html.escape(str(t.get("error") or t.get("skipped") or "")),
+        }
+        for t in tool_log
+    ]
+    td = (
+        "padding:4px 6px;border-bottom:1px solid rgba(128,128,128,.3);vertical-align:top;"
+        "overflow-wrap:anywhere"
+    )
+    cols = "".join(f'<col style="width:{w}">' if w else "<col>" for _, w in TOOL_COLS)
+    head = "".join(f'<th style="{td};text-align:left">{c}</th>' for c, _ in TOOL_COLS)
+
+    def tr(r: dict[str, Any]) -> str:
+        cells = "".join(f'<td style="{td}">{"" if r[c] is None else r[c]}</td>' for c, _ in TOOL_COLS)
+        return f"<tr>{cells}</tr>"
+
+    body = "".join(tr(r) for r in rows)
+    return (
+        '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.85rem">'
+        f"<colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
+    )
+
+
+def requirement_html(r: dict[str, Any]) -> str:
+    """One typology-card requirement line. The chip moves to the next line as a whole and breaks only at
+    spaces, never inside a name such as F3.in_2d_usd."""
+    chip = (
+        '<code style="display:inline-block;white-space:normal;word-break:keep-all;overflow-wrap:normal">'
+        f"{html.escape(r['requirement'])}</code>"
+    )
+    return f"{'✅' if r['ok'] else '❌'} {chip} · {html.escape(str(r['value']))}"
 
 
 def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()) -> list[dict[str, Any]]:

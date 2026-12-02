@@ -199,3 +199,48 @@ def test_md_table_keeps_long_cells_whole():
     lines = out.split("\n")
     assert lines[0] == "| params | note | facts |" and len(lines) == 3
     assert long in lines[2] and "tool budget reached \| x" in lines[2] and "F1, F2, F3, F4" in lines[2]
+
+
+# ---------- v2 tool-call table layout + typology-card chips ----------
+def _tool_log():
+    q = "few senders 2; fan-out many distinct receivers 8 at 7 banks; outflows " + "x " * 200
+    return [
+        {"node": "evidence_agent", "tool": "account_legs", "params": {"account": "A", "day": "2022-09-09"},
+         "rows": 4, "fact_ids": ["F1", "F2", "F3", "F4"], "latency_s": 0.051},
+        {"node": "typology_agent", "tool": "typology_search", "params": {"query": q}, "rows": 3,
+         "fact_ids": [], "latency_s": 7.358},
+        {"node": "evidence_agent", "tool": "two_hop_flow", "skipped": "tool budget reached"},
+    ], q  # fmt: skip
+
+
+def test_tool_table_shortens_params_and_keeps_full_query_for_expander():
+    from src.ui_support import shorten, tool_calls_html, typology_queries
+
+    tl, q = _tool_log()
+    out = tool_calls_html(tl)
+    assert q not in out and q[:40] in out and "…" in out  # params cut to ~60 chars
+    assert typology_queries(tl) == [q]  # the full query goes to the expander
+    assert len(shorten(q)) == 60 and shorten("short") == "short"
+    assert ">latency (s)<" in out and "latency s<" not in out
+    assert "table-layout:fixed" in out and "width:100%" in out  # fits the tab, no horizontal overflow
+    for col, w in (("node", "9.5rem"), ("tool", "10.5rem"), ("rows", "3.5rem"), ("facts", "7rem"),
+                   ("latency (s)", "5.5rem")):  # fmt: skip
+        assert f'<col style="width:{w}">' in out, col
+    assert out.count("<col>") == 2  # params and note share the remaining width
+    assert "tool budget reached" in out and "F1, F2, F3, F4" in out
+    assert '"account"' not in out  # scope params are not repeated
+
+
+def test_tool_table_escapes_html():
+    from src.ui_support import tool_calls_html
+
+    out = tool_calls_html([{"node": "n", "tool": "t", "params": {"q": "<b>x</b>"}, "error": "a < b & c"}])
+    assert "<b>x</b>" not in out and "&lt;b&gt;" in out and "a &lt; b &amp; c" in out
+
+
+def test_requirement_chip_does_not_break_mid_word():
+    from src.ui_support import requirement_html
+
+    out = requirement_html({"requirement": "F3.in_2d_usd >= 1,000,000", "value": "2,308,421", "ok": True})
+    assert out.startswith("✅ <code") and "F3.in_2d_usd &gt;= 1,000,000</code> · 2,308,421" in out
+    assert "display:inline-block" in out and "word-break:keep-all" in out and "overflow-wrap:normal" in out
