@@ -213,29 +213,30 @@ def _tool_log():
     ], q  # fmt: skip
 
 
-def test_tool_table_shortens_params_and_keeps_full_query_for_expander():
-    from src.ui_support import shorten, tool_calls_html, typology_queries
+def test_tool_rows_shorten_params_to_40_and_keep_full_query_for_expander():
+    from src.ui_support import shorten, tool_calls_rows, typology_queries
 
     tl, q = _tool_log()
-    out = tool_calls_html(tl)
-    assert q not in out and q[:40] in out and "…" in out  # params cut to ~60 chars
+    rows = tool_calls_rows(tl)
+    assert list(rows[0]) == ["node", "tool", "params", "rows", "facts", "latency_s", "note"]
+    assert rows[0]["params"] == "{}"  # scope params (account/day) left out
+    p = rows[1]["params"]
+    assert len(p) == 40 and p.endswith("…") and p.startswith('{"query":"few senders 2;')  # compact JSON
     assert typology_queries(tl) == [q]  # the full query goes to the expander
-    assert len(shorten(q)) == 60 and shorten("short") == "short"
-    assert ">latency (s)<" in out and "latency s<" not in out
-    assert "table-layout:fixed" in out and "width:100%" in out  # fits the tab, no horizontal overflow
-    for col, w in (("node", "9.5rem"), ("tool", "10.5rem"), ("rows", "3.5rem"), ("facts", "7rem"),
-                   ("latency (s)", "5.5rem")):  # fmt: skip
-        assert f'<col style="width:{w}">' in out, col
-    assert out.count("<col>") == 2  # params and note share the remaining width
-    assert "tool budget reached" in out and "F1, F2, F3, F4" in out
-    assert '"account"' not in out  # scope params are not repeated
+    assert rows[0]["facts"] == "F1, F2, F3, F4" and rows[2]["note"] == "tool budget reached"
+    assert shorten("short") == "short"
 
 
-def test_tool_table_escapes_html():
-    from src.ui_support import tool_calls_html
+def test_tool_rows_drop_note_column_when_every_note_is_empty():
+    from src.ui_support import llm_calls_rows, tool_calls_rows
 
-    out = tool_calls_html([{"node": "n", "tool": "t", "params": {"q": "<b>x</b>"}, "error": "a < b & c"}])
-    assert "<b>x</b>" not in out and "&lt;b&gt;" in out and "a &lt; b &amp; c" in out
+    tl, _ = _tool_log()
+    rows = tool_calls_rows(tl[:2])
+    assert all("note" not in r for r in rows) and list(rows[0])[-1] == "latency_s"
+    ll = [{"node": "triage_agent", "model": "m", "latency_s": 1.2, "input_tokens": 1500, "output_tokens": 90,
+           "prompt_hash": "abc"}]  # fmt: skip
+    assert llm_calls_rows(ll) == [{"node": "triage_agent", "model": "m", "latency_s": 1.2, "input_tokens": 1500,
+                                   "output_tokens": 90}]  # fmt: skip
 
 
 def test_requirement_chip_does_not_break_mid_word():

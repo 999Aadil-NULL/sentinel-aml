@@ -147,15 +147,16 @@ def md_table(rows: list[dict[str, Any]]) -> str:
     return "\n".join(out)
 
 
-def shorten(s: str, n: int = 60) -> str:
+def shorten(s: str, n: int = 40) -> str:
     """At most n characters; longer text is cut and ends with '…'."""
     s = str(s)
     return s if len(s) <= n else s[: n - 1].rstrip() + "…"
 
 
 def tool_params_text(t: dict[str, Any]) -> str:
-    """A tool call's parameters without the scope (account/day, always the alert's own)."""
-    return json.dumps({k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")})
+    """A tool call's parameters as compact JSON, without the scope (account/day: always the alert's own)."""
+    p = {k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")}
+    return json.dumps(p, separators=(",", ":"))
 
 
 def typology_queries(tool_log: list[dict[str, Any]]) -> list[str]:
@@ -164,43 +165,30 @@ def typology_queries(tool_log: list[dict[str, Any]]) -> list[str]:
     return [str((t.get("params") or {}).get("query", "")) for t in calls]
 
 
-# compact fixed widths; params and note share the rest of the row (table-layout: fixed -> no overflow)
-TOOL_COLS: list[tuple[str, str | None]] = [
-    ("node", "9.5rem"), ("tool", "10.5rem"), ("params", None), ("rows", "3.5rem"),
-    ("facts", "7rem"), ("latency (s)", "5.5rem"), ("note", None),
-]  # fmt: skip
-
-
-def tool_calls_html(tool_log: list[dict[str, Any]], params_max: int = 60) -> str:
-    """The tool-call table as HTML: fixed column widths, fits the tab width, every cell wraps."""
+def tool_calls_rows(tool_log: list[dict[str, Any]], params_max: int = 40) -> list[dict[str, Any]]:
+    """Rows for the tool-call st.dataframe. params: compact JSON cut to 40 characters; the note column is
+    left out when no row has a note."""
     rows = [
         {
             "node": t.get("node"),
-            "tool": f"<code>{html.escape(str(t.get('tool')))}</code>",
-            "params": html.escape(shorten(tool_params_text(t), params_max)),
+            "tool": t.get("tool"),
+            "params": shorten(tool_params_text(t), params_max),
             "rows": t.get("rows"),
             "facts": ", ".join(t.get("fact_ids") or []),
-            "latency (s)": t.get("latency_s"),
-            "note": html.escape(str(t.get("error") or t.get("skipped") or "")),
+            "latency_s": t.get("latency_s"),
+            "note": str(t.get("error") or t.get("skipped") or ""),
         }
         for t in tool_log
     ]
-    td = (
-        "padding:4px 6px;border-bottom:1px solid rgba(128,128,128,.3);vertical-align:top;"
-        "overflow-wrap:anywhere"
-    )
-    cols = "".join(f'<col style="width:{w}">' if w else "<col>" for _, w in TOOL_COLS)
-    head = "".join(f'<th style="{td};text-align:left">{c}</th>' for c, _ in TOOL_COLS)
+    if not any(r["note"] for r in rows):
+        for r in rows:
+            del r["note"]
+    return rows
 
-    def tr(r: dict[str, Any]) -> str:
-        cells = "".join(f'<td style="{td}">{"" if r[c] is None else r[c]}</td>' for c, _ in TOOL_COLS)
-        return f"<tr>{cells}</tr>"
 
-    body = "".join(tr(r) for r in rows)
-    return (
-        '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:0.85rem">'
-        f"<colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
-    )
+def llm_calls_rows(llm_log: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    keys = ("node", "model", "latency_s", "input_tokens", "output_tokens")
+    return [{k: r.get(k) for k in keys} for r in llm_log]
 
 
 def requirement_html(r: dict[str, Any]) -> str:

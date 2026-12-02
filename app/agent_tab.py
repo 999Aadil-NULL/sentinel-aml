@@ -26,13 +26,12 @@ from src.evidence import Evidence, Fact, build_evidence
 from src.llm import QuotaGuard
 from src.ui_support import (
     facts_markdown,
-    fmt_num,
-    md_table,
+    llm_calls_rows,
     red_flag_markdown,
     render_citations_v2,
     requirement_html,
     requirement_rows,
-    tool_calls_html,
+    tool_calls_rows,
     typology_queries,
 )
 
@@ -129,12 +128,31 @@ def _node_line(node: str, up: dict[str, Any]) -> str:
     return f"**{node}**"
 
 
+TOOL_COLUMNS = {
+    "node": st.column_config.TextColumn("node", width="small"),
+    "tool": st.column_config.TextColumn("tool", width="medium"),
+    "params": st.column_config.TextColumn("params", width="large", help="Compact JSON, cut to 40 characters"),
+    "rows": st.column_config.NumberColumn("rows", width="small"),
+    "facts": st.column_config.TextColumn("facts", width="small"),
+    "latency_s": st.column_config.NumberColumn("latency (s)", width="small", format="%.3f"),
+    "note": st.column_config.TextColumn("note", width="medium"),
+}
+LLM_COLUMNS = {
+    "node": st.column_config.TextColumn("node", width="small"),
+    "model": st.column_config.TextColumn("model", width="medium"),
+    "latency_s": st.column_config.NumberColumn("latency (s)", width="small", format="%.2f"),
+    "input_tokens": st.column_config.NumberColumn("input tokens", width="small", format="localized"),
+    "output_tokens": st.column_config.NumberColumn("output tokens", width="small", format="localized"),
+}
+
+
 def _timeline(state: dict[str, Any]) -> None:
     tl = state.get("tool_log", [])
     if tl:
         st.markdown("**Tool calls** (allowlisted, read-only, scoped to this alert)")
-        # fixed column widths, cells wrap, params cut to 60 characters (full typology query below)
-        st.markdown(tool_calls_html(tl), unsafe_allow_html=True)
+        rows = tool_calls_rows(tl)  # params cut to 40 characters; note column only if some row has one
+        st.dataframe(pl.DataFrame(rows), hide_index=True, use_container_width=True,
+                     column_config={k: v for k, v in TOOL_COLUMNS.items() if k in rows[0]})  # fmt: skip
         queries = typology_queries(tl)
         if queries:
             with st.expander("Typology search query"):
@@ -143,9 +161,8 @@ def _timeline(state: dict[str, Any]) -> None:
     ll = state.get("llm_log", [])
     if ll:
         st.markdown("**LLM calls**")
-        st.markdown(md_table([{"node": r.get("node"), "model": r.get("model"), "latency (s)": r.get("latency_s"),
-                               "input tokens": fmt_num(r.get("input_tokens") or 0),
-                               "output tokens": fmt_num(r.get("output_tokens") or 0)} for r in ll]))  # fmt: skip
+        st.dataframe(pl.DataFrame(llm_calls_rows(ll)), hide_index=True, use_container_width=True,
+                     column_config=LLM_COLUMNS)  # fmt: skip
     st.caption(f"Budgets: LLM calls {state.get('llm_calls', 0)}/6 · tool calls {state.get('tool_calls', 0)}/8 · 60 s")
 
 
