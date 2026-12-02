@@ -39,3 +39,10 @@ results/agent_eval_aborted_quota.json
 Thumbs.db
 .vscode/
 .idea/
+
+# local working notes
+CLAUDE.md
+docs/PLAN.md
+docs/V2_PLAN.md
+docs/PROGRESS.md
+docs/EVAL_AND_INTERVIEW.md

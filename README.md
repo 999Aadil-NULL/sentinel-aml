@@ -97,7 +97,7 @@ flowchart LR
   HR --> AU[(Audit log: every step,<br/>tool call, LLM call, decision)]
 ```
 
-There's more detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/V2_PLAN.md](docs/V2_PLAN.md).
+There's more detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Results: v1.1
 
@@ -205,10 +205,6 @@ The agent's drafts pass validation more often, and it shows a traceable plan wit
 **Docs:**
 - [docs/RESULTS.md](docs/RESULTS.md): full results
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
-- [docs/V2_PLAN.md](docs/V2_PLAN.md)
-- [docs/PLAN.md](docs/PLAN.md)
-- [docs/EVAL_AND_INTERVIEW.md](docs/EVAL_AND_INTERVIEW.md)
-- [docs/PROGRESS.md](docs/PROGRESS.md)
 - [kb/typologies/README.md](kb/typologies/README.md): the typology library
 
 **License:** MIT.

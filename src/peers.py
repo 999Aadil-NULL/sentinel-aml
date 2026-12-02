@@ -1,4 +1,4 @@
-"""v2 step 1: GMM peer groups (docs/V2_PLAN.md §2). No labels are read in this module.
+"""v2 step 1: GMM peer groups. No labels are read in this module.
 
   python -m src.peers      # fit on calibration days, score every alert -> data/peers_alerts.parquet,
                            # models/peers_gmm.joblib, results/peers_summary.json
