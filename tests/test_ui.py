@@ -148,3 +148,54 @@ def test_app_has_v1_and_agent_tabs_and_opens_on_demo_1():
     assert cfg["demo"]["alerts"]["high_score_true"] in at.subheader[1].value  # opens on Demo 1
     if cfg.get("mode", "v1") == "v1":  # v1 default: the agent tab only explains how to enable it
         assert any("mode: v2" in i.value for i in at.info)
+
+
+# ---------- v2 agent tab UI fixes ----------
+def test_red_flag_citations_render_once():
+    from src.ui_support import red_flag_markdown
+
+    out = red_flag_markdown({"text": "Outflows of 3,002,279 USD [F1].", "fact_ids": ["F1"]})
+    assert out.count("F1") == 1 and out == "Outflows of 3,002,279 USD :blue-background[F1]."
+    # grouped inline cite + an uncited id + a typology cite: each chip exactly once
+    out = red_flag_markdown({"text": "Fan-out [F1, F2], like [T02].", "fact_ids": ["F1", "F2", "F3", "F3"]})
+    assert [out.count(f"[{i}]") for i in ("F1", "F2", "F3", "T02")] == [1, 1, 1, 1]
+    assert out.endswith(" :blue-background[F3]")
+    # no inline cite: the fact_ids are the only chips
+    assert red_flag_markdown({"text": "Frequent prior alerts.", "fact_ids": ["F5"]}).count("F5") == 1
+
+
+def test_recorded_red_flags_show_each_citation_once():
+    import re
+
+    from src.agents.replay import load_recordings
+    from src.ui_support import red_flag_markdown
+
+    recs = load_recordings()
+    if not recs:
+        pytest.skip("no recordings")
+    for r in recs.values():
+        for rf in r["state"]["draft"]["narrative"]["red_flags"]:
+            chips = re.findall(r"-background\[([FT]\d+)\]", red_flag_markdown(rf))
+            assert len(chips) == len(set(chips)), (rf, chips)
+
+
+def test_numbers_formatted_like_facts_no_exponent():
+    from src.evidence import Fact
+    from src.typology.kb import load_kb
+    from src.ui_support import fmt_num, requirement_rows
+
+    assert [fmt_num(x) for x in (2308420.0, 1e6, 8, 0.5, 12.345)] == ["2,308,420", "1,000,000", "8", "0.5", "12.35"]
+    t02 = {t.id: t for t in load_kb()}["T02"]
+    facts = [Fact(id="F2", text="", values={"n_receivers": 2308420}, query_name="q", params=[])]
+    v = requirement_rows(t02, facts)[0]["value"]
+    assert v == "2,308,420" and "e+" not in v
+
+
+def test_md_table_keeps_long_cells_whole():
+    from src.ui_support import md_table
+
+    long = '{"days": 7, "top": 10, "query": "' + "fan-out to many receivers " * 10 + '"}'
+    out = md_table([{"params": long, "note": "tool budget reached | x", "facts": "F1, F2, F3, F4"}])
+    lines = out.split("\n")
+    assert lines[0] == "| params | note | facts |" and len(lines) == 3
+    assert long in lines[2] and "tool budget reached \| x" in lines[2] and "F1, F2, F3, F4" in lines[2]

@@ -25,7 +25,14 @@ from src.audit import AuditLog
 from src.db import connect_ro, default_db_path
 from src.evidence import Evidence, Fact, build_evidence
 from src.llm import QuotaGuard
-from src.ui_support import facts_markdown, render_citations_v2, requirement_rows
+from src.ui_support import (
+    facts_markdown,
+    fmt_num,
+    md_table,
+    red_flag_markdown,
+    render_citations_v2,
+    requirement_rows,
+)
 
 STATUS = {
     "passed": ("green", "Passed validation"),
@@ -124,17 +131,18 @@ def _timeline(state: dict[str, Any]) -> None:
     tl = state.get("tool_log", [])
     if tl:
         st.markdown("**Tool calls** (allowlisted, read-only, scoped to this alert)")
-        st.dataframe(pl.DataFrame([{
-            "node": t.get("node"), "tool": t.get("tool"),
+        st.markdown(md_table([{
+            "node": t.get("node"), "tool": f"`{t.get('tool')}`",
             "params": json.dumps({k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")}),
-            "rows": t.get("rows"), "facts": ",".join(t.get("fact_ids") or []),
+            "rows": t.get("rows"), "facts": ", ".join(t.get("fact_ids") or []),
             "latency s": t.get("latency_s"), "note": t.get("error") or t.get("skipped") or "",
-        } for t in tl]), hide_index=True, use_container_width=True)  # fmt: skip
+        } for t in tl]))  # fmt: skip  (markdown table: cells wrap, nothing truncated)
     ll = state.get("llm_log", [])
     if ll:
         st.markdown("**LLM calls**")
-        st.dataframe(pl.DataFrame([{k: r.get(k) for k in ("node", "model", "latency_s", "input_tokens", "output_tokens")}
-                                   for r in ll]), hide_index=True, use_container_width=True)  # fmt: skip
+        st.markdown(md_table([{"node": r.get("node"), "model": r.get("model"), "latency s": r.get("latency_s"),
+                               "input tokens": fmt_num(r.get("input_tokens") or 0),
+                               "output tokens": fmt_num(r.get("output_tokens") or 0)} for r in ll]))  # fmt: skip
     st.caption(f"Budgets: LLM calls {state.get('llm_calls', 0)}/6 · tool calls {state.get('tool_calls', 0)}/8 · 60 s")
 
 
@@ -183,8 +191,7 @@ def _narrative(state: dict[str, Any], model: str, extra: list[str] | None = None
         st.markdown(render_citations_v2(n["summary"]))
         st.markdown("**Red flags**")
         for rf in n["red_flags"]:
-            cites = " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
-            st.markdown(f"- {render_citations_v2(rf['text'])} {cites}")
+            st.markdown(f"- {red_flag_markdown(rf)}")
         m1, m2 = st.columns(2)
         with m1:
             st.markdown("**Missing information**")

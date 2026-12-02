@@ -110,6 +110,42 @@ def render_citations_v2(text: str) -> str:
     return _T_GROUP.sub(rep, render_citations(text))
 
 
+def cited_ids(text: str) -> set[str]:
+    """Fact ids cited inline in a text ([F1], [F1, F2])."""
+    return {i for m in _GROUP.finditer(text) for i in re.split(r"\s*[,;]\s*", m.group(1))}
+
+
+def red_flag_markdown(rf: dict[str, Any]) -> str:
+    """A red flag with each citation shown once: inline [F#]/[T#] chips, plus chips only for the
+    fact_ids the text does not already cite (previously every id was appended again: "[F1]. F1")."""
+    inline = cited_ids(rf["text"])
+    extra = [i for i in dict.fromkeys(rf.get("fact_ids") or []) if i not in inline]
+    chips = " ".join(f":blue-background[{i}]" for i in extra)
+    return render_citations_v2(rf["text"]) + (f" {chips}" if chips else "")
+
+
+def fmt_num(v: Any) -> str:
+    """Numbers as in the facts: thousands separators, no exponent (2308420 -> '2,308,420')."""
+    x = float(v)
+    if x.is_integer():
+        return f"{x:,.0f}"
+    return f"{x:,.2f}".rstrip("0").rstrip(".")
+
+
+def md_table(rows: list[dict[str, Any]]) -> str:
+    """Rows as a markdown table: long cells wrap instead of being truncated (unlike st.dataframe)."""
+    if not rows:
+        return ""
+
+    def cell(x: Any) -> str:
+        return "" if x is None else str(x).replace("|", "\\|").replace("$", "\\$").replace("\n", " ")
+
+    cols = list(rows[0])
+    out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    out += ["| " + " | ".join(cell(r.get(c)) for c in cols) + " |" for r in rows]
+    return "\n".join(out)
+
+
 def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()) -> list[dict[str, Any]]:
     """Each evidence requirement of a typology with its value in the facts and whether it holds."""
     from src.typology.check import OPS
@@ -123,8 +159,8 @@ def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()
     for r in t.evidence_requirements:
         v = vals.get(r.fact, {}).get(r.value)
         rows.append({
-            "requirement": f"{r.fact}.{r.value} {r.op} {r.threshold:g}",
-            "value": "not in facts" if v is None else f"{float(v):,g}",
+            "requirement": f"{r.fact}.{r.value} {r.op} {fmt_num(r.threshold)}",
+            "value": "not in facts" if v is None else fmt_num(v),
             "ok": v is not None and OPS[r.op](float(v), r.threshold),
         })  # fmt: skip
     return rows
