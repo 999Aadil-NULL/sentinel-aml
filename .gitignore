@@ -1,12 +1,41 @@
+# environments and secrets
 .venv/
+.env
+.env.*
+!.env.example
+
+# Python and tool caches
 __pycache__/
 *.pyc
 .pytest_cache/
 .ruff_cache/
-.env
+.mypy_cache/
+.ipynb_checkpoints/
+
+# data, models and derived files (never committed)
 data/
 !data/.gitkeep
 models/
 *.parquet
+*.joblib
+*.csv
+!tests/fixtures/*.csv
+
+# databases: evidence DB, audit log, LangGraph checkpoints
 *.duckdb
 *.duckdb.wal
+*.sqlite
+*.sqlite3
+*.sqlite-shm
+*.sqlite-wal
+*.db
+checkpoints*/
+
+# partial eval output written when the quota guard trips
+results/agent_eval_aborted_quota.json
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

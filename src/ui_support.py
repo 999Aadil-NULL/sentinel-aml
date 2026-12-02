@@ -5,6 +5,7 @@ citation rendering and the money-flow picture. Kept out of the Streamlit file so
 from __future__ import annotations
 
 import hashlib
+import html
 import json
 import math
 import re
@@ -110,6 +111,96 @@ def render_citations_v2(text: str) -> str:
     return _T_GROUP.sub(rep, render_citations(text))
 
 
+def cited_ids(text: str) -> set[str]:
+    """Fact ids cited inline in a text ([F1], [F1, F2])."""
+    return {i for m in _GROUP.finditer(text) for i in re.split(r"\s*[,;]\s*", m.group(1))}
+
+
+def red_flag_markdown(rf: dict[str, Any]) -> str:
+    """A red flag with each citation shown once: inline [F#]/[T#] chips, plus chips only for the
+    fact_ids the text does not already cite (previously every id was appended again: "[F1]. F1")."""
+    inline = cited_ids(rf["text"])
+    extra = [i for i in dict.fromkeys(rf.get("fact_ids") or []) if i not in inline]
+    chips = " ".join(f":blue-background[{i}]" for i in extra)
+    return render_citations_v2(rf["text"]) + (f" {chips}" if chips else "")
+
+
+def fmt_num(v: Any) -> str:
+    """Numbers as in the facts: thousands separators, no exponent (2308420 -> '2,308,420')."""
+    x = float(v)
+    if x.is_integer():
+        return f"{x:,.0f}"
+    return f"{x:,.2f}".rstrip("0").rstrip(".")
+
+
+def md_table(rows: list[dict[str, Any]]) -> str:
+    """Rows as a markdown table: long cells wrap instead of being truncated (unlike st.dataframe)."""
+    if not rows:
+        return ""
+
+    def cell(x: Any) -> str:
+        return "" if x is None else str(x).replace("|", "\\|").replace("$", "\\$").replace("\n", " ")
+
+    cols = list(rows[0])
+    out = ["| " + " | ".join(cols) + " |", "|" + "---|" * len(cols)]
+    out += ["| " + " | ".join(cell(r.get(c)) for c in cols) + " |" for r in rows]
+    return "\n".join(out)
+
+
+def shorten(s: str, n: int = 40) -> str:
+    """At most n characters; longer text is cut and ends with '…'."""
+    s = str(s)
+    return s if len(s) <= n else s[: n - 1].rstrip() + "…"
+
+
+def tool_params_text(t: dict[str, Any]) -> str:
+    """A tool call's parameters as compact JSON, without the scope (account/day: always the alert's own)."""
+    p = {k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")}
+    return json.dumps(p, separators=(",", ":"))
+
+
+def typology_queries(tool_log: list[dict[str, Any]]) -> list[str]:
+    """Full query text of every typology_search call (shown in an expander below the table)."""
+    calls = [t for t in tool_log if t.get("tool") == "typology_search"]
+    return [str((t.get("params") or {}).get("query", "")) for t in calls]
+
+
+def tool_calls_rows(tool_log: list[dict[str, Any]], params_max: int = 40) -> list[dict[str, Any]]:
+    """Rows for the tool-call st.dataframe. params: compact JSON cut to 40 characters; the note column is
+    left out when no row has a note."""
+    rows = [
+        {
+            "node": t.get("node"),
+            "tool": t.get("tool"),
+            "params": shorten(tool_params_text(t), params_max),
+            "rows": t.get("rows"),
+            "facts": ", ".join(t.get("fact_ids") or []),
+            "latency_s": t.get("latency_s"),
+            "note": str(t.get("error") or t.get("skipped") or ""),
+        }
+        for t in tool_log
+    ]
+    if not any(r["note"] for r in rows):
+        for r in rows:
+            del r["note"]
+    return rows
+
+
+def llm_calls_rows(llm_log: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    keys = ("node", "model", "latency_s", "input_tokens", "output_tokens")
+    return [{k: r.get(k) for k in keys} for r in llm_log]
+
+
+def requirement_html(r: dict[str, Any]) -> str:
+    """One typology-card requirement line. The chip moves to the next line as a whole and breaks only at
+    spaces, never inside a name such as F3.in_2d_usd."""
+    chip = (
+        '<code style="display:inline-block;white-space:normal;word-break:keep-all;overflow-wrap:normal">'
+        f"{html.escape(r['requirement'])}</code>"
+    )
+    return f"{'✅' if r['ok'] else '❌'} {chip} · {html.escape(str(r['value']))}"
+
+
 def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()) -> list[dict[str, Any]]:
     """Each evidence requirement of a typology with its value in the facts and whether it holds."""
     from src.typology.check import OPS
@@ -123,8 +214,8 @@ def requirement_rows(t: Any, facts: list[Any], available: set[str] = frozenset()
     for r in t.evidence_requirements:
         v = vals.get(r.fact, {}).get(r.value)
         rows.append({
-            "requirement": f"{r.fact}.{r.value} {r.op} {r.threshold:g}",
-            "value": "not in facts" if v is None else f"{float(v):,g}",
+            "requirement": f"{r.fact}.{r.value} {r.op} {fmt_num(r.threshold)}",
+            "value": "not in facts" if v is None else fmt_num(v),
             "ok": v is not None and OPS[r.op](float(v), r.threshold),
         })  # fmt: skip
     return rows

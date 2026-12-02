@@ -14,7 +14,6 @@ A replay makes no LLM or tool calls; the narrative is re-checked by the code val
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 import polars as pl
@@ -25,7 +24,16 @@ from src.audit import AuditLog
 from src.db import connect_ro, default_db_path
 from src.evidence import Evidence, Fact, build_evidence
 from src.llm import QuotaGuard
-from src.ui_support import facts_markdown, render_citations_v2, requirement_rows
+from src.ui_support import (
+    facts_markdown,
+    llm_calls_rows,
+    red_flag_markdown,
+    render_citations_v2,
+    requirement_html,
+    requirement_rows,
+    tool_calls_rows,
+    typology_queries,
+)
 
 STATUS = {
     "passed": ("green", "Passed validation"),
@@ -120,21 +128,41 @@ def _node_line(node: str, up: dict[str, Any]) -> str:
     return f"**{node}**"
 
 
+TOOL_COLUMNS = {
+    "node": st.column_config.TextColumn("node", width="small"),
+    "tool": st.column_config.TextColumn("tool", width="medium"),
+    "params": st.column_config.TextColumn("params", width="large", help="Compact JSON, cut to 40 characters"),
+    "rows": st.column_config.NumberColumn("rows", width="small"),
+    "facts": st.column_config.TextColumn("facts", width="small"),
+    "latency_s": st.column_config.NumberColumn("latency (s)", width="small", format="%.3f"),
+    "note": st.column_config.TextColumn("note", width="medium"),
+}
+LLM_COLUMNS = {
+    "node": st.column_config.TextColumn("node", width="small"),
+    "model": st.column_config.TextColumn("model", width="medium"),
+    "latency_s": st.column_config.NumberColumn("latency (s)", width="small", format="%.2f"),
+    "input_tokens": st.column_config.NumberColumn("input tokens", width="small", format="localized"),
+    "output_tokens": st.column_config.NumberColumn("output tokens", width="small", format="localized"),
+}
+
+
 def _timeline(state: dict[str, Any]) -> None:
     tl = state.get("tool_log", [])
     if tl:
         st.markdown("**Tool calls** (allowlisted, read-only, scoped to this alert)")
-        st.dataframe(pl.DataFrame([{
-            "node": t.get("node"), "tool": t.get("tool"),
-            "params": json.dumps({k: v for k, v in (t.get("params") or {}).items() if k not in ("account", "day")}),
-            "rows": t.get("rows"), "facts": ",".join(t.get("fact_ids") or []),
-            "latency s": t.get("latency_s"), "note": t.get("error") or t.get("skipped") or "",
-        } for t in tl]), hide_index=True, use_container_width=True)  # fmt: skip
+        rows = tool_calls_rows(tl)  # params cut to 40 characters; note column only if some row has one
+        st.dataframe(pl.DataFrame(rows), hide_index=True, use_container_width=True,
+                     column_config={k: v for k, v in TOOL_COLUMNS.items() if k in rows[0]})  # fmt: skip
+        queries = typology_queries(tl)
+        if queries:
+            with st.expander("Typology search query"):
+                for q in queries:
+                    st.code(q, language=None, wrap_lines=True)
     ll = state.get("llm_log", [])
     if ll:
         st.markdown("**LLM calls**")
-        st.dataframe(pl.DataFrame([{k: r.get(k) for k in ("node", "model", "latency_s", "input_tokens", "output_tokens")}
-                                   for r in ll]), hide_index=True, use_container_width=True)  # fmt: skip
+        st.dataframe(pl.DataFrame(llm_calls_rows(ll)), hide_index=True, use_container_width=True,
+                     column_config=LLM_COLUMNS)  # fmt: skip
     st.caption(f"Budgets: LLM calls {state.get('llm_calls', 0)}/6 · tool calls {state.get('tool_calls', 0)}/8 · 60 s")
 
 
@@ -159,7 +187,7 @@ def _typology_cards(state: dict[str, Any], kb: dict[str, Any] | None) -> None:
             t = (kb or {}).get(h["id"])
             if t is not None:
                 for r in requirement_rows(t, facts, avail):
-                    st.markdown(f"{'✅' if r['ok'] else '❌'} `{r['requirement']}` · {r['value']}")
+                    st.markdown(requirement_html(r), unsafe_allow_html=True)
             else:
                 for p in h.get("problems", []):
                     st.markdown(f"❌ {p}")
@@ -183,8 +211,7 @@ def _narrative(state: dict[str, Any], model: str, extra: list[str] | None = None
         st.markdown(render_citations_v2(n["summary"]))
         st.markdown("**Red flags**")
         for rf in n["red_flags"]:
-            cites = " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
-            st.markdown(f"- {render_citations_v2(rf['text'])} {cites}")
+            st.markdown(f"- {red_flag_markdown(rf)}")
         m1, m2 = st.columns(2)
         with m1:
             st.markdown("**Missing information**")
