@@ -34,9 +34,24 @@ sources:
 no labels). These are review points: change them here, not in code.
 
 ## Two-hop evidence (V2_PLAN §4, step 3)
-`two_hop_flow` returns F9: n_receivers_2d, n_forwarding, n_second_hop, onward_usd, onward_pct_of_sent,
-n_converging, n_return (window [day-1, day], same as F3). T04-T08 now have F9 requirements (added
-2026-12-02, pending review); they can be claimed only when the agent ran two_hop_flow.
+`two_hop_flow` returns F9: n_receivers_2d, n_forwarding, n_forwarding_50 (receivers whose onward payments
+in the window are >= 50% of what this account sent them), n_second_hop, onward_usd, onward_pct_of_sent,
+n_converging, n_return (window [day-1, day], same as F3). T04-T08 can be claimed only when the agent ran
+two_hop_flow.
+
+**Definition review (2026-12-02; definition fixes, not label tuning):**
+- T07 stack: `n_forwarding_50 >= 3` and `n_second_hop >= 2` (was: any 2 forwarding receivers). A middle
+  layer passes the money on; receivers that forward a little are ordinary payers.
+- T04 scatter-gather: `n_forwarding_50 >= 2` and `n_converging >= 1` (was: receivers >= 2 and converging >= 1).
+  The intermediaries must pass the money on, not merely share a payee.
+- T08 random chain: `n_receivers <= 3` and `n_forwarding_50 >= 1` (was: any forwarding). Each hop moves the
+  money on.
+- T06 bipartite: now also `requires_evidence: receivers_other_senders`, so it is not claimable. Bipartite
+  means the output accounts are paid by several input accounts; F9 shows where this account's receivers
+  send money, not who else pays them, so the old rule matched almost any active account.
+- T05 cycle: unchanged; money returning to the account (or one of its senders) is the defining evidence.
+Approximation in n_forwarding_50: a receiver's onward total counts all its outgoing payments in the window
+(possibly money from other sources), and the order of payments inside the window is not checked.
 
 ## Formerly not assertable from 1-hop facts
 T04 scatter-gather, T05 cycle, T06 bipartite, T07 stack, T08 random layering chain.

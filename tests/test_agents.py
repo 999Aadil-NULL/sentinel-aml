@@ -181,3 +181,22 @@ def test_llm_failure_degrades_and_still_pauses(db, tmp_path, index):
     _, _, res, _ = run(db, tmp_path, index, DownLLM())
     assert res["degraded"] and res["status"] == "unavailable" and "__interrupt__" in res
     assert {f["id"] for f in res["__interrupt__"][0].value["facts"]} >= {"F1", "F5", "F6"}  # facts only
+
+
+def test_two_hop_flow_reports_forwarding_share(db):
+    from src.agents.tools import run_tool
+    from src.db import connect_ro
+    from src.evidence import Fact
+    from src.validator import validate
+
+    con = connect_ro(db)
+    try:
+        alert = {"alert_id": HUB, "account_id": "70_FANIN01", "day": "2022-09-02"}
+        f = run_tool(con, alert, "two_hop_flow", {"account": "70_FANIN01", "day": "2022-09-02"})["facts"][0]
+    finally:
+        con.close()
+    v = f["values"]
+    assert v["n_forwarding_50"] <= v["n_forwarding"] <= v["n_receivers_2d"] and v["forward_share_min_pct"] == 50
+    assert "sent on at least 50% of what this account sent them" in f["text"]
+    errs = validate({"summary": f["text"] + " [F9]", "red_flags": []}, [Fact(**f)])
+    assert not [e for e in errs if "does not match" in e], errs  # every number in F9 is in its values

@@ -10,7 +10,7 @@ evidence_requirements:
   op: <=
   threshold: 3
 - fact: F9
-  value: n_forwarding
+  value: n_forwarding_50
   op: '>='
   threshold: 1
 requires_evidence:
@@ -21,7 +21,7 @@ sources:
   url: https://arxiv.org/abs/2306.16424
 - title: FATF (2018), Professional Money Laundering
   url: https://www.fatf-gafi.org/en/publications/Methodsandtrends/Professional-money-laundering.html
-status: approved 2026-12-02; F9 requirements added 2026-12-02, pending review
+status: approved 2026-12-02; F9 requirements revised 2026-12-02 (definition fix, not label tuning)
 ---
 
 # T08 Random layering chain

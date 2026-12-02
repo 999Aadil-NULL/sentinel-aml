@@ -1,0 +1,1311 @@
+{
+  "meta": {
+    "generated_at": "2026-12-02T05:56:53",
+    "git_sha": "1967805",
+    "config_sha256": "5975b1ea644a",
+    "config": {
+      "mode": "v1",
+      "dataset": "HI-Small",
+      "paths": {
+        "trans": "data/trans.parquet",
+        "accounts": "data/accounts.parquet",
+        "patterns": "data/patterns.parquet",
+        "alerts": "data/alerts.parquet",
+        "fx": "results/fx_rates.json",
+        "ingest_stats": "results/ingest_stats.json"
+      },
+      "periods": {
+        "calibration": [
+          "2022-09-01",
+          "2022-09-06"
+        ],
+        "report": [
+          "2022-09-07",
+          "2022-09-10"
+        ]
+      },
+      "fx": {
+        "min_pairs": 5,
+        "units_per_usd": {}
+      },
+      "rules": {
+        "enabled": [
+          "R1_LARGE",
+          "R3_FANIN",
+          "R4_FANOUT",
+          "R5_PASSTHRU"
+        ],
+        "large_usd": 20000000,
+        "fanin_min": 8,
+        "fanout_min": 8,
+        "passthru_min_in_usd": 1000000,
+        "passthru_ratio": 0.9,
+        "ctr_usd": 10000,
+        "struct_min_count": 3,
+        "xccy_min_usd": 10000,
+        "newcp_min": 6,
+        "high_risk_formats": [
+          "Bitcoin"
+        ]
+      },
+      "scorecard": {
+        "version": "v1.1",
+        "rule_points": {
+          "R5_PASSTHRU": 4,
+          "R3_FANIN": 3,
+          "R4_FANOUT": 3,
+          "R1_LARGE": 2
+        },
+        "multi_rule_min": 2,
+        "multi_rule_points": 2,
+        "counterparties_high": 10,
+        "counterparties_high_points": 2,
+        "counterparties_mid": 5,
+        "counterparties_mid_points": 1,
+        "xccy_or_high_risk_points": 1,
+        "recent_alert_days": 3,
+        "recent_alert_points": 1
+      },
+      "eval": {
+        "minutes_per_alert": 30,
+        "recall_levels": [
+          1.0,
+          0.95,
+          0.9
+        ],
+        "capacity_per_day": 100,
+        "random_seed": 7
+      },
+      "demo": {
+        "day": "2022-09-09",
+        "alerts": {
+          "high_score_true": "2022-09-09|1_8001275E0",
+          "high_score_false": "2022-09-09|70_100428930",
+          "low_score_false": "2022-09-09|1124_800C9C7D0"
+        }
+      },
+      "peers": {
+        "sample_size": 100000,
+        "seed": 42,
+        "k_grid": [
+          4,
+          6,
+          8,
+          10,
+          12,
+          16
+        ],
+        "window_days": 7,
+        "min_active_days": 2,
+        "ratio_cap": 10,
+        "points": {
+          "p99": 3,
+          "p95": 2,
+          "p90": 1
+        }
+      }
+    }
+  },
+  "model": "gemini-3.5-flash-lite",
+  "sample": "results/narrative_eval.json alerts (20, report days)",
+  "agent_not_resumed": true,
+  "labels_and_patterns_used_for": "typology accuracy only",
+  "single_call": {
+    "n": 20,
+    "status_counts": {
+      "repaired": 1,
+      "unavailable": 18,
+      "passed": 1
+    },
+    "first_try_pass": 1,
+    "degraded": 0,
+    "typology_downgraded": 0,
+    "first_try_typology_errors": 1,
+    "typology_counts": {
+      "unclear": 1,
+      "T01": 1
+    },
+    "linked_true_alerts": 1,
+    "typology_accuracy_linked": 0.0,
+    "unclear_rate_linked": 1.0,
+    "llm_calls_mean": 0.15,
+    "tool_calls_mean": 0,
+    "tokens_mean": {
+      "input": 274,
+      "output": 59
+    },
+    "latency_s": {
+      "median": 46.97,
+      "max": 48.08
+    }
+  },
+  "agent": {
+    "n": 20,
+    "status_counts": {
+      "unavailable": 18,
+      "passed": 2
+    },
+    "first_try_pass": 0,
+    "degraded": 20,
+    "typology_downgraded": 0,
+    "first_try_typology_errors": 0,
+    "typology_counts": {
+      "T02": 2
+    },
+    "linked_true_alerts": 1,
+    "typology_accuracy_linked": 0.0,
+    "unclear_rate_linked": 0.0,
+    "llm_calls_mean": 0.25,
+    "tool_calls_mean": 0.3,
+    "tokens_mean": {
+      "input": 143,
+      "output": 32
+    },
+    "latency_s": {
+      "median": 93.66,
+      "max": 6938.36
+    }
+  },
+  "alerts": {
+    "single_call": [
+      {
+        "alert_id": "2022-09-07|11056_80157E940",
+        "label": 1,
+        "status": "repaired",
+        "typology_id": "unclear",
+        "typology_downgraded": false,
+        "first_try_errors": [
+          "typology: 'unclear' but the text cites ['T03', 'T10', 'T11']"
+        ],
+        "first_try_ok": false,
+        "llm_calls": 2,
+        "tool_calls": 0,
+        "input_tokens": 3943,
+        "output_tokens": 840,
+        "latency_s": 4.15,
+        "candidates": [
+          "T11",
+          "T03",
+          "T10"
+        ],
+        "true_patterns": [
+          "SCATTER-GATHER"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|10099_80C4326A0",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.86,
+        "candidates": [
+          "T10",
+          "T03",
+          "T01"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|12_80005D3B0",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.97,
+        "candidates": [
+          "T02",
+          "T11",
+          "T03"
+        ],
+        "true_patterns": [
+          "BIPARTITE"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|2591_8020E0800",
+        "label": 1,
+        "status": "passed",
+        "typology_id": "T01",
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": true,
+        "llm_calls": 1,
+        "tool_calls": 0,
+        "input_tokens": 1536,
+        "output_tokens": 332,
+        "latency_s": 48.08,
+        "candidates": [
+          "T01",
+          "T03",
+          "T10"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|23_8000F1AF0",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.03,
+        "candidates": [
+          "T11",
+          "T03",
+          "T02"
+        ],
+        "true_patterns": [
+          "STACK"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|11157_803C51B50",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.74,
+        "candidates": [
+          "T01",
+          "T03",
+          "T11"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|22_800068180",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.75,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "true_patterns": [
+          "STACK"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-10|70_100428738",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.06,
+        "candidates": [
+          "T02",
+          "T03",
+          "T01"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|70_100428858",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.89,
+        "candidates": [
+          "T02",
+          "T11",
+          "T01"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|70_100428A51",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.25,
+        "candidates": [
+          "T12",
+          "T01",
+          "T11"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|1124_800C9C7D0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.96,
+        "candidates": [
+          "T11",
+          "T06",
+          "T02"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|235551_80D5DC690",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.66,
+        "candidates": [
+          "T11",
+          "T03",
+          "T10"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|222858_80F346440",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.82,
+        "candidates": [
+          "T11",
+          "T03",
+          "T10"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|23525_803D1FB90",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.1,
+        "candidates": [
+          "T11",
+          "T01",
+          "T02"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|16_8047C22B0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.97,
+        "candidates": [
+          "T11",
+          "T03",
+          "T02"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|18107_80365A6C0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.75,
+        "candidates": [
+          "T01",
+          "T03",
+          "T10"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|15_80382AF50",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.95,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|10_800630D90",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 46.99,
+        "candidates": [
+          "T10",
+          "T11",
+          "T03"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|12_8001CB7C0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.67,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|70_100428930",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "first_try_errors": [],
+        "first_try_ok": false,
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 47.25,
+        "candidates": [
+          "T01",
+          "T03",
+          "T11"
+        ],
+        "true_patterns": [],
+        "correct": false
+      }
+    ],
+    "agent": [
+      {
+        "alert_id": "2022-09-07|11056_80157E940",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "writer_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 3,
+        "tool_calls": 6,
+        "input_tokens": 2865,
+        "output_tokens": 631,
+        "latency_s": 146.09,
+        "candidates": [
+          "T11",
+          "T08",
+          "T10"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7",
+          "F8",
+          "F9"
+        ],
+        "plan_source": "triage_agent",
+        "true_patterns": [
+          "SCATTER-GATHER"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|10099_80C4326A0",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.63,
+        "candidates": [
+          "T10",
+          "T03",
+          "T01"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|12_80005D3B0",
+        "label": 1,
+        "status": "passed",
+        "typology_id": "T02",
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [],
+        "llm_calls": 1,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 70.69,
+        "candidates": [
+          "T02",
+          "T11",
+          "T03"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [
+          "BIPARTITE"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|2591_8020E0800",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.59,
+        "candidates": [
+          "T01",
+          "T03",
+          "T10"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|23_8000F1AF0",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.36,
+        "candidates": [
+          "T11",
+          "T03",
+          "T02"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [
+          "STACK"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|11157_803C51B50",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.44,
+        "candidates": [
+          "T01",
+          "T03",
+          "T11"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|22_800068180",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.82,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [
+          "STACK"
+        ],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-10|70_100428738",
+        "label": 1,
+        "status": "passed",
+        "typology_id": "T02",
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [],
+        "llm_calls": 1,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 71.29,
+        "candidates": [
+          "T02",
+          "T03",
+          "T01"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|70_100428858",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 94.2,
+        "candidates": [
+          "T02",
+          "T11",
+          "T01"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|70_100428A51",
+        "label": 1,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.94,
+        "candidates": [
+          "T12",
+          "T01",
+          "T11"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|1124_800C9C7D0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.56,
+        "candidates": [
+          "T11",
+          "T06",
+          "T02"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|235551_80D5DC690",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.34,
+        "candidates": [
+          "T11",
+          "T03",
+          "T10"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|222858_80F346440",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.76,
+        "candidates": [
+          "T11",
+          "T03",
+          "T10"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|23525_803D1FB90",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.25,
+        "candidates": [
+          "T11",
+          "T01",
+          "T02"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|16_8047C22B0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.87,
+        "candidates": [
+          "T11",
+          "T03",
+          "T02"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-08|18107_80365A6C0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.9,
+        "candidates": [
+          "T01",
+          "T03",
+          "T10"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|15_80382AF50",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.56,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|10_800630D90",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 6938.36,
+        "candidates": [
+          "T10",
+          "T11",
+          "T03"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-07|12_8001CB7C0",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.76,
+        "candidates": [
+          "T11",
+          "T02",
+          "T03"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      },
+      {
+        "alert_id": "2022-09-09|70_100428930",
+        "label": 0,
+        "status": "unavailable",
+        "typology_id": null,
+        "typology_downgraded": false,
+        "degraded": true,
+        "degrade_reason": "triage_agent: ClientError: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.g",
+        "first_try_ok": false,
+        "first_try_errors": [
+          "LLM unavailable: 429 RESOURCE_EXHAUSTED. {'error': {'code': 429, 'message': 'You exceeded your current quota, please check your plan and billing details. For more information on this error, head to: https://aistudio.goog"
+        ],
+        "llm_calls": 0,
+        "tool_calls": 0,
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "latency_s": 93.7,
+        "candidates": [
+          "T01",
+          "T03",
+          "T11"
+        ],
+        "facts": [
+          "F1",
+          "F2",
+          "F3",
+          "F4",
+          "F5",
+          "F6",
+          "F7"
+        ],
+        "plan_source": null,
+        "true_patterns": [],
+        "correct": false
+      }
+    ]
+  }
+}

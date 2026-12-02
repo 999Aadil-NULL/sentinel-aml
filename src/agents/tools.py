@@ -192,9 +192,18 @@ def two_hop_flow(con, alert_id: str, p: TwoHopParams) -> tuple[list[Fact], list[
     sent = sum(receivers.values())
     onward = sum(h["usd"] for h in hop2)
     pct = round(100 * onward / sent) if sent else 0
+    # receivers that passed on at least half of what this account sent them (same 2-day window).
+    # Approximation: a receiver's onward total counts ALL its outgoing payments in the window, which may
+    # include money from other sources, and payment order within the window is not checked.
+    out_by_recv: dict[str, float] = {}
+    for h in hop2:
+        out_by_recv[h["src"]] = out_by_recv.get(h["src"], 0.0) + h["usd"]
+    forwarding_50 = [r for r, got in receivers.items() if got > 0 and out_by_recv.get(r, 0.0) >= 0.5 * got]
     v = {
         "n_receivers_2d": len(receivers),
         "n_forwarding": len(forwarding),
+        "n_forwarding_50": len(forwarding_50),
+        "forward_share_min_pct": 50,
         "n_second_hop": len(second),
         "onward_usd": round(onward),
         "n_converging": len(converging),
@@ -208,7 +217,8 @@ def two_hop_flow(con, alert_id: str, p: TwoHopParams) -> tuple[list[Fact], list[
         share = ""
     text = (
         f"Over {prev} and {p.day}, {len(forwarding):,} of the account's {plural(len(receivers), 'receiver')} "
-        f"sent money on to {plural(len(second), 'further account')}, {round(onward):,} USD in total{share}. "
+        f"sent money on to {plural(len(second), 'further account')}, {round(onward):,} USD in total{share}; "
+        f"{len(forwarding_50):,} of them sent on at least 50% of what this account sent them. "
         f"{plural(len(converging), 'onward account')} received from 2 or more of these receivers; "
         f"{plural(len(returns), 'onward payment destination')} led back to this account "
         "or one of its senders."

@@ -190,7 +190,37 @@ The queries were written after the library and share its vocabulary, which flatt
 - 35.4% are "unclear". 60.4% name a different typology that the facts do support, mostly fan-out.
 - Most linked patterns are multi-account schemes (stack 62, gather-scatter 27, bipartite 20). One-hop facts describe what the account itself did, not the scheme. That is why the agents gather two-hop evidence (F9).
 
-### C. Agent graph vs single call (`results/agent_eval.json`, run 1 in `results/agent_eval_run1.json`)
+**Claimability without an LLM: all 144 linked alerts** (`results/typology_claimability_eval.json`). This uses no narrative LLM calls. For every pattern-linked true alert, it runs the fact tools, retrieval (hybrid + rerank, top 3) and the code requirement checks.
+- **One-hop:** facts F1–F7, which is what the single call sees.
+- **Two-hop:** F1–F9, which is what the agent's default plan gathers.
+- **ceiling:** the true typology is claimable at all, among all 12.
+- **top-1 / top-3:** the true typology is the first, or any, of the claimable retrieved candidates.
+- **unclear:** no retrieved candidate is claimable.
+- An alert linked to several patterns counts as correct if any of them matches.
+
+| True pattern (typology) | n | One-hop F1–F7: ceiling / top-1 / top-3 / unclear | Two-hop F1–F9: ceiling / top-1 / top-3 / unclear |
+|---|---|---|---|
+| **All** | 144 | 4% / 4% / 4% / 35% | 43% / 7% / 11% / 22% |
+| Hub accounts | 21 | 29% / 29% / 29% / 29% | 33% / 33% / 33% / 14% |
+| BIPARTITE (T06) | 20 | 10% / 10% / 10% / 45% | 10% / 10% / 10% / 25% |
+| CYCLE (T05) | 8 | 0% / 0% / 0% / 0% | 50% / 12% / 25% / 0% |
+| FAN-IN (T01) | 6 | 17% / 17% / 17% / 17% | 33% / 33% / 33% / 17% |
+| FAN-OUT (T02) | 7 | 71% / 71% / 71% / 0% | 86% / 86% / 86% / 0% |
+| GATHER-SCATTER (T03) | 27 | 11% / 11% / 11% / 48% | 15% / 15% / 15% / 30% |
+| RANDOM (T08) | 16 | 0% / 0% / 0% / 25% | 50% / 19% / 44% / 12% |
+| SCATTER-GATHER (T04) | 12 | 0% / 0% / 0% / 42% | 8% / 8% / 8% / 8% |
+| STACK (T07) | 62 | 0% / 0% / 0% / 31% | 79% / 3% / 6% / 24% |
+
+**Reading:**
+- **Two-hop evidence raises the ceiling from 4% to 43%.** Stack goes from 0% to 79%, and cycle and random chain from 0% to 50%.
+- **Retrieval is now the bottleneck.** The true typology is claimable much more often than it reaches the top 3 (top-3 11%). Stack is the clearest case: claimable for 79% of stack alerts but retrieved for 6%.
+- **The two approaches agree:** the one-hop top-1 (4%) matches the LLM narrative's accuracy on the same 144 alerts (4.2%).
+- **Bipartite stays at 10%:** T06 is not claimable (see the definition fix below). Its 10% comes from alerts also linked to another pattern.
+- **What I'd change next:** pick candidates from the claimable typologies, ranked by retrieval score, instead of filtering the top 3. I haven't done it, because these are the numbers it would be judged on.
+
+### C. Agent graph vs single call (run 2: `results/agent_eval_run2.json`; run 1: `results/agent_eval_run1.json`)
+
+**Run 3 is pending.** It was meant to re-test with the revised T04/T06/T07/T08 requirements below, but Gemini's free-tier quota ran out (`429 RESOURCE_EXHAUSTED`). 18 of 20 single calls and all 20 agent runs fell back to "unavailable" or the fixed path. That file is kept as `results/agent_eval_run3_quota_exhausted.json`; it shows graceful degradation, not a comparison. The table below is run 2, which used the **earlier** T04–T08 requirements.
 
 Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. The agent ran until the human-review pause and was not resumed, so no decision was recorded.
 
@@ -214,7 +244,14 @@ Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. 
 ### v2 limitations
 
 - **Retrieval often puts the wrong typology first.** The reranker tends to rank funnel account (T11) first even when its requirements fail. The validator stops it from being claimed, but it takes a candidate slot.
-- **The multi-hop requirements haven't been reviewed.** The requirements for T04–T08 (on F9) were added in step 3 and are not yet reviewed. T07 "stack" is probably too loose: 2 forwarding receivers are enough.
+- **Definition fix to T04–T08** (2026-12-02; a definition fix, not label tuning). The F9 requirements added in step 3 were too loose. For example, T07 "stack" accepted any 2 receivers that sent anything onward. F9 now also reports `n_forwarding_50`: receivers whose onward payments in the 2-day window are at least 50% of what this account sent them. The changes:
+  - **T07 stack:** at least 3 such receivers, and at least 2 onward accounts.
+  - **T04 scatter-gather:** at least 2 such receivers, plus at least 1 converging onward account.
+  - **T08 random chain:** at most 3 receivers, and at least 1 such receiver.
+  - **T06 bipartite:** now unclaimable. It needs evidence about who else pays this account's receivers, which no tool provides; the old rule matched almost any active account.
+  - **T05 cycle:** reviewed and unchanged.
+
+  The changes were made from the typology definitions in the library, before the claimability eval above was run. `n_forwarding_50` is an approximation: a receiver's onward total includes all its outgoing payments in the window, and the order of payments isn't checked. Details are in `kb/typologies/README.md`.
 - **Typology accuracy is limited by the evidence.** Two-hop flows cover one extra hop in a two-day window; stack and bipartite schemes can span more.
 - **The samples are small and the LLM varies between runs,** so every run is reported. The peer model's K is at the edge of its grid.
 
@@ -236,6 +273,7 @@ uv run python -m src.db                          # rebuild the evidence DB with 
 uv run python -m src.evaluate_v2                 # results/ranking_eval_v2.json
 uv run python -m eval.typology_eval --retrieval  # results/typology_retrieval_eval.json
 uv run python -m eval.typology_eval --accuracy --n 144   # results/typology_accuracy_eval.json (Gemini)
+uv run python -m eval.typology_claimability_eval # results/typology_claimability_eval.json (no LLM)
 uv run python -m eval.agent_eval                 # results/agent_eval.json (Gemini)
 ```
 
