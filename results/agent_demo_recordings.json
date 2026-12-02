@@ -1,0 +1,4637 @@
+{
+ "note": "Recorded agent investigations for the demo alerts (replayed when the LLM is unavailable).",
+ "recordings": {
+  "2022-09-09|1_8001275E0": {
+   "alert_id": "2022-09-09|1_8001275E0",
+   "run_id": "rec120208201",
+   "thread_id": "2022-09-09|1_8001275E0:rec120208201",
+   "model": "gemini-3.5-flash-lite",
+   "recorded_at": "2026-12-02 08:20 UTC",
+   "steps": [
+    {
+     "node": "load_alert",
+     "update": {
+      "alert_row": {
+       "alert_id": "2022-09-09|1_8001275E0",
+       "account_id": "1_8001275E0",
+       "day": "2022-09-09",
+       "score": 61.1,
+       "rules_fired": [
+        "R4_FANOUT",
+        "R5_PASSTHRU"
+       ],
+       "reasons": [
+        "Pass-through: 133% of 2,308,421 USD inflow sent out within 2 days",
+        "Fan-out: 8 distinct receivers today",
+        "2 rules fired together",
+        "10 distinct counterparties today"
+       ],
+       "scorecard_version": "v1.1"
+      },
+      "facts": [
+       {
+        "id": "F6",
+        "text": "Risk score 61.1/100 (scorecard v1.1), rank 28 of 3,771 alerts that day. Rules fired: R4_FANOUT, R5_PASSTHRU.",
+        "values": {
+         "score": 61.1,
+         "score_scale": 100.0,
+         "rank_in_day": 28.0,
+         "alerts_in_day": 3771.0
+        },
+        "query_name": "alert_row",
+        "params": [
+         "2022-09-09",
+         "2022-09-09|1_8001275E0"
+        ]
+       }
+      ],
+      "started": 1796199617.3331056,
+      "llm_calls": 0,
+      "tool_calls": 0,
+      "repair_count": 0,
+      "degraded": false,
+      "draft": null
+     }
+    },
+    {
+     "node": "triage_agent",
+     "update": {
+      "plan": {
+       "hypotheses": [
+        "T02",
+        "T04",
+        "T10"
+       ],
+       "tool_calls": [
+        {
+         "tool": "account_legs",
+         "params": {
+          "account": "1_8001275E0",
+          "day": "2022-09-09"
+         },
+         "why": "Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day."
+        },
+        {
+         "tool": "prior_alerts",
+         "params": {
+          "account": "1_8001275E0",
+          "day": "2022-09-09"
+         },
+         "why": "Check if the account had any alerts in the preceding 7 days to establish behavioral history."
+        },
+        {
+         "tool": "counterparty_history",
+         "params": {
+          "account": "1_8001275E0",
+          "day": "2022-09-09"
+         },
+         "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted previously."
+        },
+        {
+         "tool": "peer_profile",
+         "params": {
+          "account": "1_8001275E0",
+          "day": "2022-09-09"
+         },
+         "why": "Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group."
+        },
+        {
+         "tool": "two_hop_flow",
+         "params": {
+          "account": "1_8001275E0",
+          "day": "2022-09-09",
+          "max_edges": 20
+         },
+         "why": "Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies."
+        }
+       ],
+       "source": "triage_agent"
+      },
+      "llm_calls": 1,
+      "llm_log": [
+       {
+        "node": "triage_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 2.07,
+        "input_tokens": 588,
+        "output_tokens": 499,
+        "prompt_hash": "78c6270efe50"
+       }
+      ]
+     }
+    },
+    {
+     "node": "evidence_agent",
+     "update": {
+      "facts": [
+       {
+        "id": "F1",
+        "text": "On 2022-09-09, account 1_8001275E0 received 3 transfers totalling 1,154,210 USD and sent 21 transfers totalling 3,002,279 USD (self-transfers excluded).",
+        "values": {
+         "n_in": 3.0,
+         "in_usd": 1154210.0,
+         "n_out": 21.0,
+         "out_usd": 3002279.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09",
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F2",
+        "text": "Inflows came from 2 distinct accounts at 2 banks; outflows went to 8 distinct accounts at 7 banks.",
+        "values": {
+         "n_senders": 2.0,
+         "n_sender_banks": 2.0,
+         "n_receivers": 8.0,
+         "n_receiver_banks": 7.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09",
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F3",
+        "text": "Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows 3,068,568 USD; outflows equal 133% of inflows.",
+        "values": {
+         "in_2d_usd": 2308421.0,
+         "out_2d_usd": 3068568.0,
+         "out_pct_of_in": 133.0,
+         "flag_no_pass_through": 0.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09",
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F4",
+        "text": "Transactions by payment format: Cheque 9, Credit Card 6, ACH 5, Cash 3, Wire 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin). Separately, 1 self-transfer (own account to own account): 1 changed currency, 0 used a high-risk format.",
+        "values": {
+         "format_Cheque": 9.0,
+         "format_Cash": 3.0,
+         "format_Credit_Card": 6.0,
+         "format_ACH": 5.0,
+         "format_Wire": 1.0,
+         "n_currency_change": 0.0,
+         "n_high_risk_format": 0.0,
+         "n_self_transfers": 1.0,
+         "n_self_currency_change": 1.0,
+         "n_self_high_risk_format": 0.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09",
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F5",
+        "text": "Alerted on 0 of the previous 3 days.",
+        "values": {
+         "prior_alert_days": 0.0,
+         "history_window_days": 3.0
+        },
+        "query_name": "prior_alerts",
+        "params": [
+         "1_8001275E0",
+         "2022-09-06",
+         "2022-09-08"
+        ]
+       },
+       {
+        "id": "F8",
+        "text": "Of the 10 largest counterparties today, 9 also transacted with this account in the previous 7 days, and 2 were themselves alerted between 2022-09-02 and 2022-09-09 (1_8000555D0, 70_100428660).",
+        "values": {
+         "n_top_counterparties": 10.0,
+         "n_repeat_counterparties": 9.0,
+         "n_alerted_counterparties": 2.0,
+         "history_window_days": 7.0
+        },
+        "query_name": "counterparty_history",
+        "params": [
+         "1_8001275E0",
+         "2022-09-09",
+         7,
+         10
+        ]
+       },
+       {
+        "id": "F7",
+        "text": "Peer group P1 'mid-volume balanced, mixed formats \u00b7 high outgoing transfers' (11.0% of accounts). Today's activity is at misalignment percentile 34.9 for this group (vs calibration-day accounts in the same group). Largest deviations: USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5.",
+        "values": {
+         "group_share_pct": 11.0,
+         "misalignment_pct": 34.9,
+         "dev1_z": 2.1,
+         "dev1_abs_z": 2.1,
+         "dev2_z": 1.6,
+         "dev2_abs_z": 1.6,
+         "dev3_z": -1.5,
+         "dev3_abs_z": 1.5
+        },
+        "query_name": "peer_profile",
+        "params": [
+         "2022-09-09|1_8001275E0"
+        ]
+       },
+       {
+        "id": "F9",
+        "text": "Over 2022-09-08 and 2022-09-09, 7 of the account's 8 receivers sent money on to 20 further accounts, 1,778,873 USD in total (58% of what this account sent them); 6 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+        "values": {
+         "n_receivers_2d": 8.0,
+         "n_forwarding": 7.0,
+         "n_forwarding_50": 6.0,
+         "forward_share_min_pct": 50.0,
+         "n_second_hop": 20.0,
+         "onward_usd": 1778873.0,
+         "n_converging": 0.0,
+         "n_return": 0.0,
+         "converging_min_senders": 2.0,
+         "onward_pct_of_sent": 58.0
+        },
+        "query_name": "two_hop_flow",
+        "params": [
+         "1_8001275E0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       }
+      ],
+      "edges": [
+       {
+        "src": "1362_8002D6440",
+        "dst": "1601_80066D480",
+        "usd": 906887,
+        "n": 2
+       },
+       {
+        "src": "19_8000AEDD0",
+        "dst": "29064_80ADBF310",
+        "usd": 413855,
+        "n": 6
+       },
+       {
+        "src": "1588_800595E30",
+        "dst": "1362_8008FEA00",
+        "usd": 195678,
+        "n": 10
+       },
+       {
+        "src": "10_800785580",
+        "dst": "37984_810B108F0",
+        "usd": 73968,
+        "n": 3
+       },
+       {
+        "src": "1362_8002D6440",
+        "dst": "10_8002FF540",
+        "usd": 48769,
+        "n": 3
+       },
+       {
+        "src": "23833_80426FC30",
+        "dst": "19535_806632AA0",
+        "usd": 34588,
+        "n": 4
+       },
+       {
+        "src": "1362_8002D6440",
+        "dst": "795_80065B970",
+        "usd": 25133,
+        "n": 2
+       },
+       {
+        "src": "10_800785580",
+        "dst": "1_803E30B60",
+        "usd": 15952,
+        "n": 8
+       },
+       {
+        "src": "23833_80426FC30",
+        "dst": "226041_81278C6A0",
+        "usd": 14394,
+        "n": 4
+       },
+       {
+        "src": "19_8000AEDD0",
+        "dst": "211_80A0FB400",
+        "usd": 11216,
+        "n": 4
+       },
+       {
+        "src": "22164_801301C60",
+        "dst": "2454_8044DB9C0",
+        "usd": 10435,
+        "n": 6
+       },
+       {
+        "src": "1588_800595E30",
+        "dst": "8805_809176420",
+        "usd": 8357,
+        "n": 4
+       },
+       {
+        "src": "1362_8002D6440",
+        "dst": "30974_80D382CF0",
+        "usd": 6950,
+        "n": 4
+       },
+       {
+        "src": "19_8000AEDD0",
+        "dst": "15_80A2BEC90",
+        "usd": 5936,
+        "n": 4
+       },
+       {
+        "src": "1588_800595E30",
+        "dst": "1729_8018EA900",
+        "usd": 3769,
+        "n": 2
+       },
+       {
+        "src": "10_800805630",
+        "dst": "11318_8011F1A30",
+        "usd": 841,
+        "n": 4
+       },
+       {
+        "src": "19_8000AEDD0",
+        "dst": "6_80A14B940",
+        "usd": 668,
+        "n": 6
+       },
+       {
+        "src": "10_800805630",
+        "dst": "23833_802855BF0",
+        "usd": 660,
+        "n": 4
+       },
+       {
+        "src": "1362_8002D6440",
+        "dst": "12_8003FF960",
+        "usd": 466,
+        "n": 6
+       },
+       {
+        "src": "22164_801301C60",
+        "dst": "13264_80BDD8020",
+        "usd": 353,
+        "n": 4
+       }
+      ],
+      "tool_log": [
+       {
+        "node": "evidence_agent",
+        "tool": "account_legs",
+        "params": {
+         "account": "1_8001275E0",
+         "day": "2022-09-09"
+        },
+        "why": "Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day.",
+        "rows": 4,
+        "fact_ids": [
+         "F1",
+         "F2",
+         "F3",
+         "F4"
+        ],
+        "latency_s": 0.051
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "prior_alerts",
+        "params": {
+         "account": "1_8001275E0",
+         "day": "2022-09-09",
+         "days": 3
+        },
+        "why": "Check if the account had any alerts in the preceding 7 days to establish behavioral history.",
+        "rows": 1,
+        "fact_ids": [
+         "F5"
+        ],
+        "latency_s": 0.002
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "counterparty_history",
+        "params": {
+         "account": "1_8001275E0",
+         "day": "2022-09-09",
+         "days": 7,
+         "top": 10
+        },
+        "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted previously.",
+        "rows": 1,
+        "fact_ids": [
+         "F8"
+        ],
+        "latency_s": 0.09
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "peer_profile",
+        "params": {
+         "account": "1_8001275E0",
+         "day": "2022-09-09"
+        },
+        "why": "Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group.",
+        "rows": 1,
+        "fact_ids": [
+         "F7"
+        ],
+        "latency_s": 1.597
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "two_hop_flow",
+        "params": {
+         "account": "1_8001275E0",
+         "day": "2022-09-09",
+         "max_edges": 20
+        },
+        "why": "Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies.",
+        "rows": 1,
+        "fact_ids": [
+         "F9"
+        ],
+        "latency_s": 0.039
+       }
+      ],
+      "tool_calls": 5,
+      "llm_calls": 2,
+      "llm_log": [
+       {
+        "node": "evidence_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 0.55,
+        "input_tokens": 1159,
+        "output_tokens": 7,
+        "prompt_hash": "61c28a657ad6"
+       }
+      ]
+     }
+    },
+    {
+     "node": "typology_agent",
+     "update": {
+      "facts": [],
+      "edges": [],
+      "tool_log": [
+       {
+        "node": "typology_agent",
+        "tool": "typology_search",
+        "params": {
+         "query": "few senders 2; fan-out many distinct receivers 8 at 7 banks; outflows 133% of inflows within two days, money in and out quickly, pass-through; receivers forward the money onward: 7 receivers sent on to 20 further accounts, a further layer of accounts, layering; 2 counterparties were themselves alerted; peer deviation USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5"
+        },
+        "why": "fact-built query",
+        "rows": 3,
+        "fact_ids": [],
+        "latency_s": 7.358
+       }
+      ],
+      "tool_calls": 6,
+      "typology_hits": [
+       {
+        "id": "T11",
+        "name": "Funnel account",
+        "score": 0.8477,
+        "section": "Red flags",
+        "chunk": "Funnel account. Also called: interstate funnel, collection account. Red flags: many senders at several banks, few receivers\npayments in from many sources, out in a few larger amounts",
+        "problems": [
+         "T11 needs F2.n_senders >= 8, but it is 2",
+         "T11 needs F2.n_sender_banks >= 3, but it is 2",
+         "T11 needs F2.n_receivers <= 3, but it is 8"
+        ],
+        "may_claim": false,
+        "definition": "Many deposits or payments from different places flow into one account, and the money leaves again through a few large withdrawals or transfers. FinCEN describes this with cash deposits in one area and withdrawals in another.",
+        "requirements": [
+         "F2.n_senders >= 8",
+         "F2.n_sender_banks >= 3",
+         "F2.n_receivers <= 3"
+        ]
+       },
+       {
+        "id": "T10",
+        "name": "Rapid movement of funds (pass-through)",
+        "score": 0.6842,
+        "section": "Red flags",
+        "chunk": "Rapid movement of funds (pass-through). Also called: pass-through, flow-through. Red flags: outflows of roughly 90% or more of inflows within two days\noutgoing payments to different parties than the incoming ones\nlarge amounts relative to the account's usual activity",
+        "problems": [],
+        "may_claim": true,
+        "definition": "Money arrives and most of it leaves again within a day or two, so the account holds little balance. The account acts as a conduit rather than a place where money is used.",
+        "requirements": [
+         "F3.flag_no_pass_through == 0",
+         "F3.out_pct_of_in >= 90",
+         "F3.in_2d_usd >= 1e+06"
+        ]
+       },
+       {
+        "id": "T01",
+        "name": "Fan-in (aggregation)",
+        "score": 0.5463,
+        "section": "What to check next",
+        "chunk": "Fan-in (aggregation). Also called: gathering, collection, many-to-one. What to check next: check the senders' own alert history and whether they share owners or addresses\ncompare today's sender count with the account's usual level (F7 peer deviation)\nfollow where the collected money goes next",
+        "problems": [
+         "T01 needs F2.n_senders >= 8, but it is 2",
+         "T01 needs F1.n_in >= 8, but it is 3"
+        ],
+        "may_claim": false,
+        "definition": "Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+        "requirements": [
+         "F2.n_senders >= 8",
+         "F1.n_in >= 8"
+        ]
+       }
+      ],
+      "typology_choice": {
+       "typology_id": "T10",
+       "fact_ids": [
+        "F1",
+        "F3",
+        "F6"
+       ],
+       "rationale": "The account rapidly moves funds through as outflows equal 133% of inflows over a two-day period, exceeding the required threshold, which matches the pass-through typology."
+      },
+      "llm_calls": 3,
+      "llm_log": [
+       {
+        "node": "typology_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.28,
+        "input_tokens": 1253,
+        "output_tokens": 88,
+        "prompt_hash": "a35c2d8d0b4f"
+       }
+      ]
+     }
+    },
+    {
+     "node": "writer_agent",
+     "update": {
+      "draft": {
+       "raw": "{\n  \"summary\": \"On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].\",\n  \"typology_id\": \"T10\",\n  \"red_flags\": [\n    {\n      \"text\": \"High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].\",\n      \"fact_ids\": [\n        \"F9\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Source of wealth and purpose of transactions with alerted counterparties\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding file and KYC information\",\n    \"Compare current transaction volumes against expected activity limits\",\n    \"Examine relationships with counterparties that were also alerted\"\n  ]\n}"
+      },
+      "llm_calls": 4,
+      "llm_log": [
+       {
+        "node": "writer_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 2.26,
+        "input_tokens": 1934,
+        "output_tokens": 597,
+        "prompt_hash": "6fd14c8af519"
+       }
+      ]
+     }
+    },
+    {
+     "node": "validator",
+     "update": {
+      "validation": {
+       "errors": [],
+       "raw": "{\n  \"summary\": \"On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].\",\n  \"typology_id\": \"T10\",\n  \"red_flags\": [\n    {\n      \"text\": \"High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].\",\n      \"fact_ids\": [\n        \"F9\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Source of wealth and purpose of transactions with alerted counterparties\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding file and KYC information\",\n    \"Compare current transaction volumes against expected activity limits\",\n    \"Examine relationships with counterparties that were also alerted\"\n  ]\n}",
+       "attempt": 1
+      },
+      "status": "passed",
+      "draft": {
+       "raw": "{\n  \"summary\": \"On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].\",\n  \"typology_id\": \"T10\",\n  \"red_flags\": [\n    {\n      \"text\": \"High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].\",\n      \"fact_ids\": [\n        \"F9\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Source of wealth and purpose of transactions with alerted counterparties\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding file and KYC information\",\n    \"Compare current transaction volumes against expected activity limits\",\n    \"Examine relationships with counterparties that were also alerted\"\n  ]\n}",
+       "narrative": {
+        "summary": "On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].",
+        "typology_id": "T10",
+        "red_flags": [
+         {
+          "text": "High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].",
+          "fact_ids": [
+           "F1"
+          ]
+         },
+         {
+          "text": "Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].",
+          "fact_ids": [
+           "F3"
+          ]
+         },
+         {
+          "text": "High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].",
+          "fact_ids": [
+           "F6"
+          ]
+         },
+         {
+          "text": "Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].",
+          "fact_ids": [
+           "F9"
+          ]
+         }
+        ],
+        "missing_information": [
+         "Customer profile and KYC documentation",
+         "Expected business activity and anticipated transaction volumes",
+         "Source of wealth and purpose of transactions with alerted counterparties"
+        ],
+        "next_steps": [
+         "Review customer onboarding file and KYC information",
+         "Compare current transaction volumes against expected activity limits",
+         "Examine relationships with counterparties that were also alerted"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "node": "__interrupt__",
+     "update": {}
+    }
+   ],
+   "state": {
+    "alert_id": "2022-09-09|1_8001275E0",
+    "run_id": "rec120208201",
+    "alert_row": {
+     "alert_id": "2022-09-09|1_8001275E0",
+     "account_id": "1_8001275E0",
+     "day": "2022-09-09",
+     "score": 61.1,
+     "rules_fired": [
+      "R4_FANOUT",
+      "R5_PASSTHRU"
+     ],
+     "reasons": [
+      "Pass-through: 133% of 2,308,421 USD inflow sent out within 2 days",
+      "Fan-out: 8 distinct receivers today",
+      "2 rules fired together",
+      "10 distinct counterparties today"
+     ],
+     "scorecard_version": "v1.1"
+    },
+    "facts": [
+     {
+      "id": "F6",
+      "text": "Risk score 61.1/100 (scorecard v1.1), rank 28 of 3,771 alerts that day. Rules fired: R4_FANOUT, R5_PASSTHRU.",
+      "values": {
+       "score": 61.1,
+       "score_scale": 100.0,
+       "rank_in_day": 28.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|1_8001275E0"
+      ]
+     },
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 1_8001275E0 received 3 transfers totalling 1,154,210 USD and sent 21 transfers totalling 3,002,279 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 3.0,
+       "in_usd": 1154210.0,
+       "n_out": 21.0,
+       "out_usd": 3002279.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 2 distinct accounts at 2 banks; outflows went to 8 distinct accounts at 7 banks.",
+      "values": {
+       "n_senders": 2.0,
+       "n_sender_banks": 2.0,
+       "n_receivers": 8.0,
+       "n_receiver_banks": 7.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows 3,068,568 USD; outflows equal 133% of inflows.",
+      "values": {
+       "in_2d_usd": 2308421.0,
+       "out_2d_usd": 3068568.0,
+       "out_pct_of_in": 133.0,
+       "flag_no_pass_through": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Cheque 9, Credit Card 6, ACH 5, Cash 3, Wire 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin). Separately, 1 self-transfer (own account to own account): 1 changed currency, 0 used a high-risk format.",
+      "values": {
+       "format_Cheque": 9.0,
+       "format_Cash": 3.0,
+       "format_Credit_Card": 6.0,
+       "format_ACH": 5.0,
+       "format_Wire": 1.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0,
+       "n_self_transfers": 1.0,
+       "n_self_currency_change": 1.0,
+       "n_self_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 0 of the previous 3 days.",
+      "values": {
+       "prior_alert_days": 0.0,
+       "history_window_days": 3.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "1_8001275E0",
+       "2022-09-06",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 10 largest counterparties today, 9 also transacted with this account in the previous 7 days, and 2 were themselves alerted between 2022-09-02 and 2022-09-09 (1_8000555D0, 70_100428660).",
+      "values": {
+       "n_top_counterparties": 10.0,
+       "n_repeat_counterparties": 9.0,
+       "n_alerted_counterparties": 2.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "1_8001275E0",
+       "2022-09-09",
+       7,
+       10
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P1 'mid-volume balanced, mixed formats \u00b7 high outgoing transfers' (11.0% of accounts). Today's activity is at misalignment percentile 34.9 for this group (vs calibration-day accounts in the same group). Largest deviations: USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5.",
+      "values": {
+       "group_share_pct": 11.0,
+       "misalignment_pct": 34.9,
+       "dev1_z": 2.1,
+       "dev1_abs_z": 2.1,
+       "dev2_z": 1.6,
+       "dev2_abs_z": 1.6,
+       "dev3_z": -1.5,
+       "dev3_abs_z": 1.5
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|1_8001275E0"
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 7 of the account's 8 receivers sent money on to 20 further accounts, 1,778,873 USD in total (58% of what this account sent them); 6 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 8.0,
+       "n_forwarding": 7.0,
+       "n_forwarding_50": 6.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 20.0,
+       "onward_usd": 1778873.0,
+       "n_converging": 0.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0,
+       "onward_pct_of_sent": 58.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "edges": [
+     {
+      "src": "1362_8002D6440",
+      "dst": "1601_80066D480",
+      "usd": 906887,
+      "n": 2
+     },
+     {
+      "src": "19_8000AEDD0",
+      "dst": "29064_80ADBF310",
+      "usd": 413855,
+      "n": 6
+     },
+     {
+      "src": "1588_800595E30",
+      "dst": "1362_8008FEA00",
+      "usd": 195678,
+      "n": 10
+     },
+     {
+      "src": "10_800785580",
+      "dst": "37984_810B108F0",
+      "usd": 73968,
+      "n": 3
+     },
+     {
+      "src": "1362_8002D6440",
+      "dst": "10_8002FF540",
+      "usd": 48769,
+      "n": 3
+     },
+     {
+      "src": "23833_80426FC30",
+      "dst": "19535_806632AA0",
+      "usd": 34588,
+      "n": 4
+     },
+     {
+      "src": "1362_8002D6440",
+      "dst": "795_80065B970",
+      "usd": 25133,
+      "n": 2
+     },
+     {
+      "src": "10_800785580",
+      "dst": "1_803E30B60",
+      "usd": 15952,
+      "n": 8
+     },
+     {
+      "src": "23833_80426FC30",
+      "dst": "226041_81278C6A0",
+      "usd": 14394,
+      "n": 4
+     },
+     {
+      "src": "19_8000AEDD0",
+      "dst": "211_80A0FB400",
+      "usd": 11216,
+      "n": 4
+     },
+     {
+      "src": "22164_801301C60",
+      "dst": "2454_8044DB9C0",
+      "usd": 10435,
+      "n": 6
+     },
+     {
+      "src": "1588_800595E30",
+      "dst": "8805_809176420",
+      "usd": 8357,
+      "n": 4
+     },
+     {
+      "src": "1362_8002D6440",
+      "dst": "30974_80D382CF0",
+      "usd": 6950,
+      "n": 4
+     },
+     {
+      "src": "19_8000AEDD0",
+      "dst": "15_80A2BEC90",
+      "usd": 5936,
+      "n": 4
+     },
+     {
+      "src": "1588_800595E30",
+      "dst": "1729_8018EA900",
+      "usd": 3769,
+      "n": 2
+     },
+     {
+      "src": "10_800805630",
+      "dst": "11318_8011F1A30",
+      "usd": 841,
+      "n": 4
+     },
+     {
+      "src": "19_8000AEDD0",
+      "dst": "6_80A14B940",
+      "usd": 668,
+      "n": 6
+     },
+     {
+      "src": "10_800805630",
+      "dst": "23833_802855BF0",
+      "usd": 660,
+      "n": 4
+     },
+     {
+      "src": "1362_8002D6440",
+      "dst": "12_8003FF960",
+      "usd": 466,
+      "n": 6
+     },
+     {
+      "src": "22164_801301C60",
+      "dst": "13264_80BDD8020",
+      "usd": 353,
+      "n": 4
+     }
+    ],
+    "tool_log": [
+     {
+      "node": "evidence_agent",
+      "tool": "account_legs",
+      "params": {
+       "account": "1_8001275E0",
+       "day": "2022-09-09"
+      },
+      "why": "Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day.",
+      "rows": 4,
+      "fact_ids": [
+       "F1",
+       "F2",
+       "F3",
+       "F4"
+      ],
+      "latency_s": 0.051
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "prior_alerts",
+      "params": {
+       "account": "1_8001275E0",
+       "day": "2022-09-09",
+       "days": 3
+      },
+      "why": "Check if the account had any alerts in the preceding 7 days to establish behavioral history.",
+      "rows": 1,
+      "fact_ids": [
+       "F5"
+      ],
+      "latency_s": 0.002
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "counterparty_history",
+      "params": {
+       "account": "1_8001275E0",
+       "day": "2022-09-09",
+       "days": 7,
+       "top": 10
+      },
+      "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted previously.",
+      "rows": 1,
+      "fact_ids": [
+       "F8"
+      ],
+      "latency_s": 0.09
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "peer_profile",
+      "params": {
+       "account": "1_8001275E0",
+       "day": "2022-09-09"
+      },
+      "why": "Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group.",
+      "rows": 1,
+      "fact_ids": [
+       "F7"
+      ],
+      "latency_s": 1.597
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "two_hop_flow",
+      "params": {
+       "account": "1_8001275E0",
+       "day": "2022-09-09",
+       "max_edges": 20
+      },
+      "why": "Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies.",
+      "rows": 1,
+      "fact_ids": [
+       "F9"
+      ],
+      "latency_s": 0.039
+     },
+     {
+      "node": "typology_agent",
+      "tool": "typology_search",
+      "params": {
+       "query": "few senders 2; fan-out many distinct receivers 8 at 7 banks; outflows 133% of inflows within two days, money in and out quickly, pass-through; receivers forward the money onward: 7 receivers sent on to 20 further accounts, a further layer of accounts, layering; 2 counterparties were themselves alerted; peer deviation USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5"
+      },
+      "why": "fact-built query",
+      "rows": 3,
+      "fact_ids": [],
+      "latency_s": 7.358
+     }
+    ],
+    "llm_log": [
+     {
+      "node": "triage_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 2.07,
+      "input_tokens": 588,
+      "output_tokens": 499,
+      "prompt_hash": "78c6270efe50"
+     },
+     {
+      "node": "evidence_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 0.55,
+      "input_tokens": 1159,
+      "output_tokens": 7,
+      "prompt_hash": "61c28a657ad6"
+     },
+     {
+      "node": "typology_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.28,
+      "input_tokens": 1253,
+      "output_tokens": 88,
+      "prompt_hash": "a35c2d8d0b4f"
+     },
+     {
+      "node": "writer_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 2.26,
+      "input_tokens": 1934,
+      "output_tokens": 597,
+      "prompt_hash": "6fd14c8af519"
+     }
+    ],
+    "plan": {
+     "hypotheses": [
+      "T02",
+      "T04",
+      "T10"
+     ],
+     "tool_calls": [
+      {
+       "tool": "account_legs",
+       "params": {
+        "account": "1_8001275E0",
+        "day": "2022-09-09"
+       },
+       "why": "Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day."
+      },
+      {
+       "tool": "prior_alerts",
+       "params": {
+        "account": "1_8001275E0",
+        "day": "2022-09-09"
+       },
+       "why": "Check if the account had any alerts in the preceding 7 days to establish behavioral history."
+      },
+      {
+       "tool": "counterparty_history",
+       "params": {
+        "account": "1_8001275E0",
+        "day": "2022-09-09"
+       },
+       "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted previously."
+      },
+      {
+       "tool": "peer_profile",
+       "params": {
+        "account": "1_8001275E0",
+        "day": "2022-09-09"
+       },
+       "why": "Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group."
+      },
+      {
+       "tool": "two_hop_flow",
+       "params": {
+        "account": "1_8001275E0",
+        "day": "2022-09-09",
+        "max_edges": 20
+       },
+       "why": "Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies."
+      }
+     ],
+     "source": "triage_agent"
+    },
+    "typology_hits": [
+     {
+      "id": "T11",
+      "name": "Funnel account",
+      "score": 0.8477,
+      "section": "Red flags",
+      "chunk": "Funnel account. Also called: interstate funnel, collection account. Red flags: many senders at several banks, few receivers\npayments in from many sources, out in a few larger amounts",
+      "problems": [
+       "T11 needs F2.n_senders >= 8, but it is 2",
+       "T11 needs F2.n_sender_banks >= 3, but it is 2",
+       "T11 needs F2.n_receivers <= 3, but it is 8"
+      ],
+      "may_claim": false,
+      "definition": "Many deposits or payments from different places flow into one account, and the money leaves again through a few large withdrawals or transfers. FinCEN describes this with cash deposits in one area and withdrawals in another.",
+      "requirements": [
+       "F2.n_senders >= 8",
+       "F2.n_sender_banks >= 3",
+       "F2.n_receivers <= 3"
+      ]
+     },
+     {
+      "id": "T10",
+      "name": "Rapid movement of funds (pass-through)",
+      "score": 0.6842,
+      "section": "Red flags",
+      "chunk": "Rapid movement of funds (pass-through). Also called: pass-through, flow-through. Red flags: outflows of roughly 90% or more of inflows within two days\noutgoing payments to different parties than the incoming ones\nlarge amounts relative to the account's usual activity",
+      "problems": [],
+      "may_claim": true,
+      "definition": "Money arrives and most of it leaves again within a day or two, so the account holds little balance. The account acts as a conduit rather than a place where money is used.",
+      "requirements": [
+       "F3.flag_no_pass_through == 0",
+       "F3.out_pct_of_in >= 90",
+       "F3.in_2d_usd >= 1e+06"
+      ]
+     },
+     {
+      "id": "T01",
+      "name": "Fan-in (aggregation)",
+      "score": 0.5463,
+      "section": "What to check next",
+      "chunk": "Fan-in (aggregation). Also called: gathering, collection, many-to-one. What to check next: check the senders' own alert history and whether they share owners or addresses\ncompare today's sender count with the account's usual level (F7 peer deviation)\nfollow where the collected money goes next",
+      "problems": [
+       "T01 needs F2.n_senders >= 8, but it is 2",
+       "T01 needs F1.n_in >= 8, but it is 3"
+      ],
+      "may_claim": false,
+      "definition": "Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+      "requirements": [
+       "F2.n_senders >= 8",
+       "F1.n_in >= 8"
+      ]
+     }
+    ],
+    "typology_choice": {
+     "typology_id": "T10",
+     "fact_ids": [
+      "F1",
+      "F3",
+      "F6"
+     ],
+     "rationale": "The account rapidly moves funds through as outflows equal 133% of inflows over a two-day period, exceeding the required threshold, which matches the pass-through typology."
+    },
+    "draft": {
+     "raw": "{\n  \"summary\": \"On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].\",\n  \"typology_id\": \"T10\",\n  \"red_flags\": [\n    {\n      \"text\": \"High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].\",\n      \"fact_ids\": [\n        \"F9\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Source of wealth and purpose of transactions with alerted counterparties\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding file and KYC information\",\n    \"Compare current transaction volumes against expected activity limits\",\n    \"Examine relationships with counterparties that were also alerted\"\n  ]\n}",
+     "narrative": {
+      "summary": "On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].",
+      "typology_id": "T10",
+      "red_flags": [
+       {
+        "text": "High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].",
+        "fact_ids": [
+         "F1"
+        ]
+       },
+       {
+        "text": "Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].",
+        "fact_ids": [
+         "F3"
+        ]
+       },
+       {
+        "text": "High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].",
+        "fact_ids": [
+         "F6"
+        ]
+       },
+       {
+        "text": "Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].",
+        "fact_ids": [
+         "F9"
+        ]
+       }
+      ],
+      "missing_information": [
+       "Customer profile and KYC documentation",
+       "Expected business activity and anticipated transaction volumes",
+       "Source of wealth and purpose of transactions with alerted counterparties"
+      ],
+      "next_steps": [
+       "Review customer onboarding file and KYC information",
+       "Compare current transaction volumes against expected activity limits",
+       "Examine relationships with counterparties that were also alerted"
+      ]
+     }
+    },
+    "validation": {
+     "errors": [],
+     "raw": "{\n  \"summary\": \"On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].\",\n  \"typology_id\": \"T10\",\n  \"red_flags\": [\n    {\n      \"text\": \"High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].\",\n      \"fact_ids\": [\n        \"F1\"\n      ]\n    },\n    {\n      \"text\": \"Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].\",\n      \"fact_ids\": [\n        \"F3\"\n      ]\n    },\n    {\n      \"text\": \"High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].\",\n      \"fact_ids\": [\n        \"F6\"\n      ]\n    },\n    {\n      \"text\": \"Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].\",\n      \"fact_ids\": [\n        \"F9\"\n      ]\n    }\n  ],\n  \"missing_information\": [\n    \"Customer profile and KYC documentation\",\n    \"Expected business activity and anticipated transaction volumes\",\n    \"Source of wealth and purpose of transactions with alerted counterparties\"\n  ],\n  \"next_steps\": [\n    \"Review customer onboarding file and KYC information\",\n    \"Compare current transaction volumes against expected activity limits\",\n    \"Examine relationships with counterparties that were also alerted\"\n  ]\n}",
+     "attempt": 1
+    },
+    "repair_count": 0,
+    "llm_calls": 4,
+    "tool_calls": 6,
+    "started": 1796199617.3331056,
+    "degraded": false,
+    "status": "passed"
+   },
+   "interrupt": {
+    "alert_id": "2022-09-09|1_8001275E0",
+    "run_id": "rec120208201",
+    "status": "passed",
+    "degraded": false,
+    "narrative": {
+     "summary": "On 2022-09-09, account 1_8001275E0 received total inflows of 1,154,210 USD and total outflows of 3,002,279 USD [F1]. The account triggered risk score 61.1/100, rank 28 of 3,771 alerts that day, with rules R4_FANOUT and R5_PASSTHRU firing [F6]. Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows were 3,068,568 USD, where outflows equal 133% of inflows [F3]. This activity is consistent with rapid movement of funds (pass-through) [T10], supported by the two-day inflow and outflow figures [F3].",
+     "typology_id": "T10",
+     "red_flags": [
+      {
+       "text": "High volume of outgoing transfers relative to incoming transfers, with daily inflows of 1,154,210 USD and outflows of 3,002,279 USD [F1].",
+       "fact_ids": [
+        "F1"
+       ]
+      },
+      {
+       "text": "Two-day outflows of 3,068,568 USD reaching 133% of inflows [F3].",
+       "fact_ids": [
+        "F3"
+       ]
+      },
+      {
+       "text": "High risk score of 61.1/100, ranking 28 of 3,771 alerts that day, triggering rules R4_FANOUT and R5_PASSTHRU [F6].",
+       "fact_ids": [
+        "F6"
+       ]
+      },
+      {
+       "text": "Outward transmission of funds to secondary receivers by the account's counterparty receivers [F9].",
+       "fact_ids": [
+        "F9"
+       ]
+      }
+     ],
+     "missing_information": [
+      "Customer profile and KYC documentation",
+      "Expected business activity and anticipated transaction volumes",
+      "Source of wealth and purpose of transactions with alerted counterparties"
+     ],
+     "next_steps": [
+      "Review customer onboarding file and KYC information",
+      "Compare current transaction volumes against expected activity limits",
+      "Examine relationships with counterparties that were also alerted"
+     ]
+    },
+    "validation": [],
+    "facts": [
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 1_8001275E0 received 3 transfers totalling 1,154,210 USD and sent 21 transfers totalling 3,002,279 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 3.0,
+       "in_usd": 1154210.0,
+       "n_out": 21.0,
+       "out_usd": 3002279.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 2 distinct accounts at 2 banks; outflows went to 8 distinct accounts at 7 banks.",
+      "values": {
+       "n_senders": 2.0,
+       "n_sender_banks": 2.0,
+       "n_receivers": 8.0,
+       "n_receiver_banks": 7.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, inflows were 2,308,421 USD and outflows 3,068,568 USD; outflows equal 133% of inflows.",
+      "values": {
+       "in_2d_usd": 2308421.0,
+       "out_2d_usd": 3068568.0,
+       "out_pct_of_in": 133.0,
+       "flag_no_pass_through": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Cheque 9, Credit Card 6, ACH 5, Cash 3, Wire 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin). Separately, 1 self-transfer (own account to own account): 1 changed currency, 0 used a high-risk format.",
+      "values": {
+       "format_Cheque": 9.0,
+       "format_Cash": 3.0,
+       "format_Credit_Card": 6.0,
+       "format_ACH": 5.0,
+       "format_Wire": 1.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0,
+       "n_self_transfers": 1.0,
+       "n_self_currency_change": 1.0,
+       "n_self_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09",
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 0 of the previous 3 days.",
+      "values": {
+       "prior_alert_days": 0.0,
+       "history_window_days": 3.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "1_8001275E0",
+       "2022-09-06",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F6",
+      "text": "Risk score 61.1/100 (scorecard v1.1), rank 28 of 3,771 alerts that day. Rules fired: R4_FANOUT, R5_PASSTHRU.",
+      "values": {
+       "score": 61.1,
+       "score_scale": 100.0,
+       "rank_in_day": 28.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|1_8001275E0"
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P1 'mid-volume balanced, mixed formats \u00b7 high outgoing transfers' (11.0% of accounts). Today's activity is at misalignment percentile 34.9 for this group (vs calibration-day accounts in the same group). Largest deviations: USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5.",
+      "values": {
+       "group_share_pct": 11.0,
+       "misalignment_pct": 34.9,
+       "dev1_z": 2.1,
+       "dev1_abs_z": 2.1,
+       "dev2_z": 1.6,
+       "dev2_abs_z": 1.6,
+       "dev3_z": -1.5,
+       "dev3_abs_z": 1.5
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|1_8001275E0"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 10 largest counterparties today, 9 also transacted with this account in the previous 7 days, and 2 were themselves alerted between 2022-09-02 and 2022-09-09 (1_8000555D0, 70_100428660).",
+      "values": {
+       "n_top_counterparties": 10.0,
+       "n_repeat_counterparties": 9.0,
+       "n_alerted_counterparties": 2.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "1_8001275E0",
+       "2022-09-09",
+       7,
+       10
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 7 of the account's 8 receivers sent money on to 20 further accounts, 1,778,873 USD in total (58% of what this account sent them); 6 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 8.0,
+       "n_forwarding": 7.0,
+       "n_forwarding_50": 6.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 20.0,
+       "onward_usd": 1778873.0,
+       "n_converging": 0.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0,
+       "onward_pct_of_sent": 58.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "1_8001275E0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "decisions": [
+     "close",
+     "escalate",
+     "need_info"
+    ]
+   },
+   "next": [
+    "human_review"
+   ],
+   "audit": [
+    {
+     "ts": "2026-12-02 13:50:17",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"load_alert\", \"facts\": [\"F6\"]}"
+    },
+    {
+     "ts": "2026-12-02 13:50:19",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"triage_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 2.07, \"input_tokens\": 588, \"output_tokens\": 499, \"prompt_hash\": \"78c6270efe50\"}"
+    },
+    {
+     "ts": "2026-12-02 13:50:19",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"triage_agent\", \"plan\": {\"hypotheses\": [\"T02\", \"T04\", \"T10\"], \"tool_calls\": [{\"tool\": \"account_legs\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day.\"}, {\"tool\": \"prior_alerts\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Check if the account had any alerts in the preceding 7 days to establish behavioral history.\"}, {\"tool\": \"counterparty_history\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Determine if today's top counterparties are repeat entities and whether they have been alerted previously.\"}, {\"tool\": \"peer_profile\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group.\"}, {\"tool\": \"two_hop_flow\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\", \"max_edges\": 20}, \"why\": \"Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies.\"}], \"source\": \"triage_agent\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:50:20",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"tool\": \"account_legs\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Required baseline tool to inspect inflows, outflows, pass-through metrics, and counterparties for the alert day.\", \"rows\": 4, \"fact_ids\": [\"F1\", \"F2\", \"F3\", \"F4\"], \"latency_s\": 0.051}"
+    },
+    {
+     "ts": "2026-12-02 13:50:20",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"tool\": \"prior_alerts\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\", \"days\": 3}, \"why\": \"Check if the account had any alerts in the preceding 7 days to establish behavioral history.\", \"rows\": 1, \"fact_ids\": [\"F5\"], \"latency_s\": 0.002}"
+    },
+    {
+     "ts": "2026-12-02 13:50:20",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"tool\": \"counterparty_history\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\", \"days\": 7, \"top\": 10}, \"why\": \"Determine if today's top counterparties are repeat entities and whether they have been alerted previously.\", \"rows\": 1, \"fact_ids\": [\"F8\"], \"latency_s\": 0.09}"
+    },
+    {
+     "ts": "2026-12-02 13:50:21",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"tool\": \"peer_profile\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\"}, \"why\": \"Evaluate how anomalous today's volume and transaction patterns are compared to the account's peer group.\", \"rows\": 1, \"fact_ids\": [\"F7\"], \"latency_s\": 1.597}"
+    },
+    {
+     "ts": "2026-12-02 13:50:22",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"tool\": \"two_hop_flow\", \"params\": {\"account\": \"1_8001275E0\", \"day\": \"2022-09-09\", \"max_edges\": 20}, \"why\": \"Trace where receivers of funds sent the money next to test for scatter-gather and pass-through typologies.\", \"rows\": 1, \"fact_ids\": [\"F9\"], \"latency_s\": 0.039}"
+    },
+    {
+     "ts": "2026-12-02 13:50:22",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 0.55, \"input_tokens\": 1159, \"output_tokens\": 7, \"prompt_hash\": \"61c28a657ad6\"}"
+    },
+    {
+     "ts": "2026-12-02 13:50:22",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"evidence_agent\", \"facts\": [\"F1\", \"F2\", \"F3\", \"F4\", \"F5\", \"F7\", \"F8\", \"F9\"], \"tool_calls\": 5}"
+    },
+    {
+     "ts": "2026-12-02 13:50:30",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"typology_agent\", \"tool\": \"typology_search\", \"params\": {\"query\": \"few senders 2; fan-out many distinct receivers 8 at 7 banks; outflows 133% of inflows within two days, money in and out quickly, pass-through; receivers forward the money onward: 7 receivers sent on to 20 further accounts, a further layer of accounts, layering; 2 counterparties were themselves alerted; peer deviation USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5\"}, \"why\": \"fact-built query\", \"rows\": 3, \"fact_ids\": [], \"latency_s\": 7.358}"
+    },
+    {
+     "ts": "2026-12-02 13:50:39",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"typology_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.28, \"input_tokens\": 1253, \"output_tokens\": 88, \"prompt_hash\": \"a35c2d8d0b4f\"}"
+    },
+    {
+     "ts": "2026-12-02 13:50:39",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"typology_agent\", \"query\": \"few senders 2; fan-out many distinct receivers 8 at 7 banks; outflows 133% of inflows within two days, money in and out quickly, pass-through; receivers forward the money onward: 7 receivers sent on to 20 further accounts, a further layer of accounts, layering; 2 counterparties were themselves alerted; peer deviation USD received z=+2.1, USD sent z=+1.6, Reinvestment share z=-1.5\", \"candidates\": [\"T11\", \"T10\", \"T01\"], \"claimable\": [\"T10\"], \"choice\": {\"typology_id\": \"T10\", \"fact_ids\": [\"F1\", \"F3\", \"F6\"], \"rationale\": \"The account rapidly moves funds through as outflows equal 133% of inflows over a two-day period, exceeding the required threshold, which matches the pass-through typology.\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:50:42",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"writer_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 2.26, \"input_tokens\": 1934, \"output_tokens\": 597, \"prompt_hash\": \"6fd14c8af519\"}"
+    },
+    {
+     "ts": "2026-12-02 13:50:42",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"writer_agent\", \"attempt\": 1}"
+    },
+    {
+     "ts": "2026-12-02 13:50:42",
+     "actor": "system",
+     "event": "validation",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"errors\": [], \"status\": \"passed\"}"
+    },
+    {
+     "ts": "2026-12-02 13:50:43",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208201\", \"node\": \"human_review\", \"paused\": true, \"status\": \"passed\"}"
+    }
+   ]
+  },
+  "2022-09-09|70_100428930": {
+   "alert_id": "2022-09-09|70_100428930",
+   "run_id": "rec120208202",
+   "thread_id": "2022-09-09|70_100428930:rec120208202",
+   "model": "gemini-3.5-flash-lite",
+   "recorded_at": "2026-12-02 08:21 UTC",
+   "steps": [
+    {
+     "node": "load_alert",
+     "update": {
+      "alert_row": {
+       "alert_id": "2022-09-09|70_100428930",
+       "account_id": "70_100428930",
+       "day": "2022-09-09",
+       "score": 72.2,
+       "rules_fired": [
+        "R1_LARGE",
+        "R3_FANIN",
+        "R4_FANOUT"
+       ],
+       "reasons": [
+        "Fan-in: 17 distinct senders today",
+        "Fan-out: 423 distinct receivers today",
+        "Large value: largest transaction 31,342,787 USD",
+        "3 rules fired together",
+        "440 distinct counterparties today",
+        "Also alerted in the previous 3 days"
+       ],
+       "scorecard_version": "v1.1"
+      },
+      "facts": [
+       {
+        "id": "F6",
+        "text": "Risk score 72.2/100 (scorecard v1.1), rank 14 of 3,771 alerts that day. Rules fired: R1_LARGE, R3_FANIN, R4_FANOUT.",
+        "values": {
+         "score": 72.2,
+         "score_scale": 100.0,
+         "rank_in_day": 14.0,
+         "alerts_in_day": 3771.0
+        },
+        "query_name": "alert_row",
+        "params": [
+         "2022-09-09",
+         "2022-09-09|70_100428930"
+        ]
+       }
+      ],
+      "started": 1796199663.8099048,
+      "llm_calls": 0,
+      "tool_calls": 0,
+      "repair_count": 0,
+      "degraded": false,
+      "draft": null
+     }
+    },
+    {
+     "node": "triage_agent",
+     "update": {
+      "plan": {
+       "hypotheses": [
+        "T01",
+        "T02",
+        "T03",
+        "T10"
+       ],
+       "tool_calls": [
+        {
+         "tool": "account_legs",
+         "params": {
+          "account": "70_100428930",
+          "day": "2022-09-09"
+         },
+         "why": "Examine inflows and outflows to understand the large volume and counterparties."
+        },
+        {
+         "tool": "prior_alerts",
+         "params": {
+          "account": "70_100428930",
+          "day": "2022-09-09",
+          "days": 7
+         },
+         "why": "Check recent alert history in the past 7 days."
+        },
+        {
+         "tool": "counterparty_history",
+         "params": {
+          "account": "70_100428930",
+          "day": "2022-09-09",
+          "days": 7,
+          "top": 10
+         },
+         "why": "Determine if top counterparties are repeat entities and if they have prior alerts."
+        },
+        {
+         "tool": "peer_profile",
+         "params": {
+          "account": "70_100428930",
+          "day": "2022-09-09"
+         },
+         "why": "Assess how unusual today's activity is compared to the peer group."
+        },
+        {
+         "tool": "two_hop_flow",
+         "params": {
+          "account": "70_100428930",
+          "day": "2022-09-09",
+          "max_edges": 30
+         },
+         "why": "Trace where receivers sent the funds next to test gather-scatter and pass-through patterns."
+        }
+       ],
+       "source": "triage_agent"
+      },
+      "llm_calls": 1,
+      "llm_log": [
+       {
+        "node": "triage_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.77,
+        "input_tokens": 609,
+        "output_tokens": 508,
+        "prompt_hash": "5b7b67122a7d"
+       }
+      ]
+     }
+    },
+    {
+     "node": "evidence_agent",
+     "update": {
+      "facts": [
+       {
+        "id": "F1",
+        "text": "On 2022-09-09, account 70_100428930 received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD (self-transfers excluded).",
+        "values": {
+         "n_in": 17.0,
+         "in_usd": 10446.0,
+         "n_out": 853.0,
+         "out_usd": 78460733.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09",
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F2",
+        "text": "Inflows came from 17 distinct accounts at 15 banks; outflows went to 423 distinct accounts at 27 banks.",
+        "values": {
+         "n_senders": 17.0,
+         "n_sender_banks": 15.0,
+         "n_receivers": 423.0,
+         "n_receiver_banks": 27.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09",
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F3",
+        "text": "Over 2022-09-08 and 2022-09-09, inflows were 10,446 USD and outflows 143,000,005 USD; outflows were 13,689.5 times inflows, so funds did not simply pass through.",
+        "values": {
+         "in_2d_usd": 10446.0,
+         "out_2d_usd": 143000005.0,
+         "out_times_in": 13689.5,
+         "flag_no_pass_through": 1.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09",
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F4",
+        "text": "Transactions by payment format: Cheque 418, Credit Card 249, Cash 203. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+        "values": {
+         "format_Cheque": 418.0,
+         "format_Cash": 203.0,
+         "format_Credit_Card": 249.0,
+         "n_currency_change": 0.0,
+         "n_high_risk_format": 0.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09",
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F5",
+        "text": "Alerted on 7 of the previous 7 days (2022-09-02: R1_LARGE, R3_FANIN, R4_FANOUT; 2022-09-03: R4_FANOUT; 2022-09-04: R4_FANOUT; 2022-09-05: R1_LARGE, R4_FANOUT; 2022-09-06: R1_LARGE, R4_FANOUT; 2022-09-07: R1_LARGE, R4_FANOUT; 2022-09-08: R1_LARGE, R4_FANOUT).",
+        "values": {
+         "prior_alert_days": 7.0,
+         "history_window_days": 7.0
+        },
+        "query_name": "prior_alerts",
+        "params": [
+         "70_100428930",
+         "2022-09-02",
+         "2022-09-08"
+        ]
+       },
+       {
+        "id": "F8",
+        "text": "Of the 10 largest counterparties today, 10 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (134939_80D85BB10).",
+        "values": {
+         "n_top_counterparties": 10.0,
+         "n_repeat_counterparties": 10.0,
+         "n_alerted_counterparties": 1.0,
+         "history_window_days": 7.0
+        },
+        "query_name": "counterparty_history",
+        "params": [
+         "70_100428930",
+         "2022-09-09",
+         7,
+         10
+        ]
+       },
+       {
+        "id": "F7",
+        "text": "Peer group P6 'mid-volume net senders, mixed formats \u00b7 high outflow/inflow ratio' (10.3% of accounts). Today's activity is at misalignment percentile 99.9 for this group (vs calibration-day accounts in the same group). Largest deviations: distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3.",
+        "values": {
+         "group_share_pct": 10.3,
+         "misalignment_pct": 99.9,
+         "dev1_z": 12.5,
+         "dev1_abs_z": 12.5,
+         "dev2_z": 9.7,
+         "dev2_abs_z": 9.7,
+         "dev3_z": 2.3,
+         "dev3_abs_z": 2.3
+        },
+        "query_name": "peer_profile",
+        "params": [
+         "2022-09-09|70_100428930"
+        ]
+       },
+       {
+        "id": "F9",
+        "text": "Over 2022-09-08 and 2022-09-09, 197 of the account's 423 receivers sent money on to 374 further accounts, 344,998,531 USD in total; 131 of them sent on at least 50% of what this account sent them. 11 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+        "values": {
+         "n_receivers_2d": 423.0,
+         "n_forwarding": 197.0,
+         "n_forwarding_50": 131.0,
+         "forward_share_min_pct": 50.0,
+         "n_second_hop": 374.0,
+         "onward_usd": 344998531.0,
+         "n_converging": 11.0,
+         "n_return": 0.0,
+         "converging_min_senders": 2.0
+        },
+        "query_name": "two_hop_flow",
+        "params": [
+         "70_100428930",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       }
+      ],
+      "edges": [
+       {
+        "src": "235551_80CED4B80",
+        "dst": "211_80D6A4D50",
+        "usd": 167074031,
+        "n": 6
+       },
+       {
+        "src": "136237_80D8E1E20",
+        "dst": "136353_80D98EAB0",
+        "usd": 51492330,
+        "n": 4
+       },
+       {
+        "src": "29_80CDFBB00",
+        "dst": "235843_80D57A6B0",
+        "usd": 43770401,
+        "n": 6
+       },
+       {
+        "src": "29_80CE8CCE0",
+        "dst": "135010_80CF19240",
+        "usd": 15502683,
+        "n": 8
+       },
+       {
+        "src": "134939_80CF7EA00",
+        "dst": "110_80D834E80",
+        "usd": 7506155,
+        "n": 4
+       },
+       {
+        "src": "134939_80CEDCB10",
+        "dst": "134976_80D774AA0",
+        "usd": 6640651,
+        "n": 6
+       },
+       {
+        "src": "115_80CF2FCF0",
+        "dst": "115_80CF43750",
+        "usd": 6226365,
+        "n": 1
+       },
+       {
+        "src": "110_80CF6A300",
+        "dst": "235874_80D692EA0",
+        "usd": 6018899,
+        "n": 6
+       },
+       {
+        "src": "211_80D5F3100",
+        "dst": "36709_80D86E340",
+        "usd": 5167837,
+        "n": 6
+       },
+       {
+        "src": "110_80CDE2C70",
+        "dst": "235580_80CEE0F00",
+        "usd": 3471473,
+        "n": 8
+       },
+       {
+        "src": "211_80CCA3790",
+        "dst": "235509_80CE89670",
+        "usd": 3258201,
+        "n": 8
+       },
+       {
+        "src": "211_80CEBF850",
+        "dst": "134920_80D71EBC0",
+        "usd": 2240883,
+        "n": 4
+       },
+       {
+        "src": "110_80CDF4480",
+        "dst": "115_80D5FF370",
+        "usd": 2236448,
+        "n": 6
+       },
+       {
+        "src": "235551_80CEEEEE0",
+        "dst": "135034_80CFB0780",
+        "usd": 1736165,
+        "n": 6
+       },
+       {
+        "src": "235551_80CEEEEE0",
+        "dst": "135104_80D87E370",
+        "usd": 1734542,
+        "n": 8
+       },
+       {
+        "src": "134976_80CE613D0",
+        "dst": "134976_80CEF1EA0",
+        "usd": 1671432,
+        "n": 6
+       },
+       {
+        "src": "235551_80CE6E8F0",
+        "dst": "29_80CE958E0",
+        "usd": 1484292,
+        "n": 8
+       },
+       {
+        "src": "115_80CF6E380",
+        "dst": "235551_80D79F1D0",
+        "usd": 1457917,
+        "n": 6
+       },
+       {
+        "src": "134920_80D86B060",
+        "dst": "29_80DB74960",
+        "usd": 1415160,
+        "n": 6
+       },
+       {
+        "src": "29_80CF67B30",
+        "dst": "135104_80DAF4270",
+        "usd": 940552,
+        "n": 10
+       },
+       {
+        "src": "29_80CEDC1C0",
+        "dst": "235874_80D60ECD0",
+        "usd": 918315,
+        "n": 10
+       },
+       {
+        "src": "135155_80CF5C1F0",
+        "dst": "235874_80D82FE70",
+        "usd": 895235,
+        "n": 10
+       },
+       {
+        "src": "135104_80D6D7A40",
+        "dst": "211_80D8E5E70",
+        "usd": 687839,
+        "n": 6
+       },
+       {
+        "src": "235509_80CE56EE0",
+        "dst": "136334_80D85E370",
+        "usd": 491617,
+        "n": 6
+       },
+       {
+        "src": "134939_80CE54E40",
+        "dst": "10_80CFE1630",
+        "usd": 491535,
+        "n": 2
+       },
+       {
+        "src": "211_80CCA6D40",
+        "dst": "134920_80CE20490",
+        "usd": 429730,
+        "n": 4
+       },
+       {
+        "src": "134976_80D61AF60",
+        "dst": "136334_80D815530",
+        "usd": 425943,
+        "n": 8
+       },
+       {
+        "src": "134939_80CEDCB10",
+        "dst": "235551_80DB808B0",
+        "usd": 384113,
+        "n": 6
+       },
+       {
+        "src": "29_80CDFBB00",
+        "dst": "134920_80CF78EF0",
+        "usd": 375563,
+        "n": 4
+       },
+       {
+        "src": "29_80CC99350",
+        "dst": "110_80CDFAB90",
+        "usd": 354381,
+        "n": 8
+       }
+      ],
+      "tool_log": [
+       {
+        "node": "evidence_agent",
+        "tool": "account_legs",
+        "params": {
+         "account": "70_100428930",
+         "day": "2022-09-09"
+        },
+        "why": "Examine inflows and outflows to understand the large volume and counterparties.",
+        "rows": 4,
+        "fact_ids": [
+         "F1",
+         "F2",
+         "F3",
+         "F4"
+        ],
+        "latency_s": 0.15
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "prior_alerts",
+        "params": {
+         "account": "70_100428930",
+         "day": "2022-09-09",
+         "days": 7
+        },
+        "why": "Check recent alert history in the past 7 days.",
+        "rows": 1,
+        "fact_ids": [
+         "F5"
+        ],
+        "latency_s": 0.011
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "counterparty_history",
+        "params": {
+         "account": "70_100428930",
+         "day": "2022-09-09",
+         "days": 7,
+         "top": 10
+        },
+        "why": "Determine if top counterparties are repeat entities and if they have prior alerts.",
+        "rows": 1,
+        "fact_ids": [
+         "F8"
+        ],
+        "latency_s": 0.257
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "peer_profile",
+        "params": {
+         "account": "70_100428930",
+         "day": "2022-09-09"
+        },
+        "why": "Assess how unusual today's activity is compared to the peer group.",
+        "rows": 1,
+        "fact_ids": [
+         "F7"
+        ],
+        "latency_s": 0.009
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "two_hop_flow",
+        "params": {
+         "account": "70_100428930",
+         "day": "2022-09-09",
+         "max_edges": 30
+        },
+        "why": "Trace where receivers sent the funds next to test gather-scatter and pass-through patterns.",
+        "rows": 1,
+        "fact_ids": [
+         "F9"
+        ],
+        "latency_s": 0.158
+       }
+      ],
+      "tool_calls": 5,
+      "llm_calls": 2,
+      "llm_log": [
+       {
+        "node": "evidence_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 0.55,
+        "input_tokens": 1326,
+        "output_tokens": 7,
+        "prompt_hash": "89874deb6372"
+       }
+      ]
+     }
+    },
+    {
+     "node": "typology_agent",
+     "update": {
+      "facts": [],
+      "edges": [],
+      "tool_log": [
+       {
+        "node": "typology_agent",
+        "tool": "typology_search",
+        "params": {
+         "query": "fan-in many distinct senders 17 at 15 banks; fan-out many distinct receivers 423 at 27 banks; outflows 13,689.5 times inflows, funds did not pass through; receivers forward the money onward: 197 receivers sent on to 374 further accounts, a further layer of accounts, layering; onward payments converge on 11 common accounts, split and recombined; 1 counterparties were themselves alerted; peer deviation distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3"
+        },
+        "why": "fact-built query",
+        "rows": 3,
+        "fact_ids": [],
+        "latency_s": 7.705
+       }
+      ],
+      "tool_calls": 6,
+      "typology_hits": [
+       {
+        "id": "T01",
+        "name": "Fan-in (aggregation)",
+        "score": 0.4338,
+        "section": "Definition",
+        "chunk": "Fan-in (aggregation). Also called: gathering, collection, many-to-one. Definition: Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+        "problems": [],
+        "may_claim": true,
+        "definition": "Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+        "requirements": [
+         "F2.n_senders >= 8",
+         "F1.n_in >= 8"
+        ]
+       },
+       {
+        "id": "T11",
+        "name": "Funnel account",
+        "score": 0.1268,
+        "section": "Red flags",
+        "chunk": "Funnel account. Also called: interstate funnel, collection account. Red flags: many senders at several banks, few receivers\npayments in from many sources, out in a few larger amounts",
+        "problems": [
+         "T11 needs F2.n_receivers <= 3, but it is 423"
+        ],
+        "may_claim": false,
+        "definition": "Many deposits or payments from different places flow into one account, and the money leaves again through a few large withdrawals or transfers. FinCEN describes this with cash deposits in one area and withdrawals in another.",
+        "requirements": [
+         "F2.n_senders >= 8",
+         "F2.n_sender_banks >= 3",
+         "F2.n_receivers <= 3"
+        ]
+       },
+       {
+        "id": "T02",
+        "name": "Fan-out (dispersal)",
+        "score": 0.1141,
+        "section": "Red flags",
+        "chunk": "Fan-out (dispersal). Also called: scatter, distribution, one-to-many. Red flags: many distinct receivers in one day, often at many banks\noutgoing payments of similar size, or round amounts\nreceivers that are new counterparties for this account\nthe dispersed money arrived shortly before (see T03, T10)",
+        "problems": [],
+        "may_claim": true,
+        "definition": "One account sends money to many different accounts in a short period. Dispersal breaks a large sum into many smaller payments, making it harder to follow and to link back.",
+        "requirements": [
+         "F2.n_receivers >= 8",
+         "F1.n_out >= 8"
+        ]
+       }
+      ],
+      "typology_choice": {
+       "typology_id": "T02",
+       "fact_ids": [
+        "F1",
+        "F2",
+        "F9"
+       ],
+       "rationale": "The account sent funds to 423 distinct receivers across 27 banks and further dispersed large sums through onward accounts, best fitting the fan-out dispersal pattern."
+      },
+      "llm_calls": 3,
+      "llm_log": [
+       {
+        "node": "typology_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 0.97,
+        "input_tokens": 1366,
+        "output_tokens": 86,
+        "prompt_hash": "ebe307d11676"
+       }
+      ]
+     }
+    },
+    {
+     "node": "writer_agent",
+     "update": {
+      "draft": {
+       "raw": "{\n \"summary\": \"Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.\",\n \"typology_id\": \"T02\",\n \"red_flags\": [\n  {\n   \"text\": \"High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.\",\n   \"fact_ids\": [\n    \"F1\",\n    \"F2\"\n   ]\n  },\n  {\n   \"text\": \"Frequent prior alerts over the preceding week.\",\n   \"fact_ids\": [\n    \"F5\"\n   ]\n  },\n  {\n   \"text\": \"Significant onward movement of funds by receivers to further accounts.\",\n   \"fact_ids\": [\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and turnover for the account\",\n  \"Economic rationale for the high volume of outward transactions\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and KYC details\",\n  \"Compare transactional activity against expected turnover\",\n  \"Examine counterparties and onward transaction destinations for potential links\"\n ]\n}"
+      },
+      "llm_calls": 4,
+      "llm_log": [
+       {
+        "node": "writer_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.96,
+        "input_tokens": 1968,
+        "output_tokens": 421,
+        "prompt_hash": "2856179a8ef2"
+       }
+      ]
+     }
+    },
+    {
+     "node": "validator",
+     "update": {
+      "validation": {
+       "errors": [],
+       "raw": "{\n \"summary\": \"Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.\",\n \"typology_id\": \"T02\",\n \"red_flags\": [\n  {\n   \"text\": \"High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.\",\n   \"fact_ids\": [\n    \"F1\",\n    \"F2\"\n   ]\n  },\n  {\n   \"text\": \"Frequent prior alerts over the preceding week.\",\n   \"fact_ids\": [\n    \"F5\"\n   ]\n  },\n  {\n   \"text\": \"Significant onward movement of funds by receivers to further accounts.\",\n   \"fact_ids\": [\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and turnover for the account\",\n  \"Economic rationale for the high volume of outward transactions\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and KYC details\",\n  \"Compare transactional activity against expected turnover\",\n  \"Examine counterparties and onward transaction destinations for potential links\"\n ]\n}",
+       "attempt": 1
+      },
+      "status": "passed",
+      "draft": {
+       "raw": "{\n \"summary\": \"Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.\",\n \"typology_id\": \"T02\",\n \"red_flags\": [\n  {\n   \"text\": \"High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.\",\n   \"fact_ids\": [\n    \"F1\",\n    \"F2\"\n   ]\n  },\n  {\n   \"text\": \"Frequent prior alerts over the preceding week.\",\n   \"fact_ids\": [\n    \"F5\"\n   ]\n  },\n  {\n   \"text\": \"Significant onward movement of funds by receivers to further accounts.\",\n   \"fact_ids\": [\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and turnover for the account\",\n  \"Economic rationale for the high volume of outward transactions\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and KYC details\",\n  \"Compare transactional activity against expected turnover\",\n  \"Examine counterparties and onward transaction destinations for potential links\"\n ]\n}",
+       "narrative": {
+        "summary": "Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.",
+        "typology_id": "T02",
+        "red_flags": [
+         {
+          "text": "High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.",
+          "fact_ids": [
+           "F1",
+           "F2"
+          ]
+         },
+         {
+          "text": "Frequent prior alerts over the preceding week.",
+          "fact_ids": [
+           "F5"
+          ]
+         },
+         {
+          "text": "Significant onward movement of funds by receivers to further accounts.",
+          "fact_ids": [
+           "F9"
+          ]
+         }
+        ],
+        "missing_information": [
+         "Customer profile and KYC documentation",
+         "Expected business activity and turnover for the account",
+         "Economic rationale for the high volume of outward transactions"
+        ],
+        "next_steps": [
+         "Review customer onboarding files and KYC details",
+         "Compare transactional activity against expected turnover",
+         "Examine counterparties and onward transaction destinations for potential links"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "node": "__interrupt__",
+     "update": {}
+    }
+   ],
+   "state": {
+    "alert_id": "2022-09-09|70_100428930",
+    "run_id": "rec120208202",
+    "alert_row": {
+     "alert_id": "2022-09-09|70_100428930",
+     "account_id": "70_100428930",
+     "day": "2022-09-09",
+     "score": 72.2,
+     "rules_fired": [
+      "R1_LARGE",
+      "R3_FANIN",
+      "R4_FANOUT"
+     ],
+     "reasons": [
+      "Fan-in: 17 distinct senders today",
+      "Fan-out: 423 distinct receivers today",
+      "Large value: largest transaction 31,342,787 USD",
+      "3 rules fired together",
+      "440 distinct counterparties today",
+      "Also alerted in the previous 3 days"
+     ],
+     "scorecard_version": "v1.1"
+    },
+    "facts": [
+     {
+      "id": "F6",
+      "text": "Risk score 72.2/100 (scorecard v1.1), rank 14 of 3,771 alerts that day. Rules fired: R1_LARGE, R3_FANIN, R4_FANOUT.",
+      "values": {
+       "score": 72.2,
+       "score_scale": 100.0,
+       "rank_in_day": 14.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|70_100428930"
+      ]
+     },
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 70_100428930 received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 17.0,
+       "in_usd": 10446.0,
+       "n_out": 853.0,
+       "out_usd": 78460733.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 17 distinct accounts at 15 banks; outflows went to 423 distinct accounts at 27 banks.",
+      "values": {
+       "n_senders": 17.0,
+       "n_sender_banks": 15.0,
+       "n_receivers": 423.0,
+       "n_receiver_banks": 27.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, inflows were 10,446 USD and outflows 143,000,005 USD; outflows were 13,689.5 times inflows, so funds did not simply pass through.",
+      "values": {
+       "in_2d_usd": 10446.0,
+       "out_2d_usd": 143000005.0,
+       "out_times_in": 13689.5,
+       "flag_no_pass_through": 1.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Cheque 418, Credit Card 249, Cash 203. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+      "values": {
+       "format_Cheque": 418.0,
+       "format_Cash": 203.0,
+       "format_Credit_Card": 249.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 7 of the previous 7 days (2022-09-02: R1_LARGE, R3_FANIN, R4_FANOUT; 2022-09-03: R4_FANOUT; 2022-09-04: R4_FANOUT; 2022-09-05: R1_LARGE, R4_FANOUT; 2022-09-06: R1_LARGE, R4_FANOUT; 2022-09-07: R1_LARGE, R4_FANOUT; 2022-09-08: R1_LARGE, R4_FANOUT).",
+      "values": {
+       "prior_alert_days": 7.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "70_100428930",
+       "2022-09-02",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 10 largest counterparties today, 10 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (134939_80D85BB10).",
+      "values": {
+       "n_top_counterparties": 10.0,
+       "n_repeat_counterparties": 10.0,
+       "n_alerted_counterparties": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "70_100428930",
+       "2022-09-09",
+       7,
+       10
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P6 'mid-volume net senders, mixed formats \u00b7 high outflow/inflow ratio' (10.3% of accounts). Today's activity is at misalignment percentile 99.9 for this group (vs calibration-day accounts in the same group). Largest deviations: distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3.",
+      "values": {
+       "group_share_pct": 10.3,
+       "misalignment_pct": 99.9,
+       "dev1_z": 12.5,
+       "dev1_abs_z": 12.5,
+       "dev2_z": 9.7,
+       "dev2_abs_z": 9.7,
+       "dev3_z": 2.3,
+       "dev3_abs_z": 2.3
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|70_100428930"
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 197 of the account's 423 receivers sent money on to 374 further accounts, 344,998,531 USD in total; 131 of them sent on at least 50% of what this account sent them. 11 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 423.0,
+       "n_forwarding": 197.0,
+       "n_forwarding_50": 131.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 374.0,
+       "onward_usd": 344998531.0,
+       "n_converging": 11.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "edges": [
+     {
+      "src": "235551_80CED4B80",
+      "dst": "211_80D6A4D50",
+      "usd": 167074031,
+      "n": 6
+     },
+     {
+      "src": "136237_80D8E1E20",
+      "dst": "136353_80D98EAB0",
+      "usd": 51492330,
+      "n": 4
+     },
+     {
+      "src": "29_80CDFBB00",
+      "dst": "235843_80D57A6B0",
+      "usd": 43770401,
+      "n": 6
+     },
+     {
+      "src": "29_80CE8CCE0",
+      "dst": "135010_80CF19240",
+      "usd": 15502683,
+      "n": 8
+     },
+     {
+      "src": "134939_80CF7EA00",
+      "dst": "110_80D834E80",
+      "usd": 7506155,
+      "n": 4
+     },
+     {
+      "src": "134939_80CEDCB10",
+      "dst": "134976_80D774AA0",
+      "usd": 6640651,
+      "n": 6
+     },
+     {
+      "src": "115_80CF2FCF0",
+      "dst": "115_80CF43750",
+      "usd": 6226365,
+      "n": 1
+     },
+     {
+      "src": "110_80CF6A300",
+      "dst": "235874_80D692EA0",
+      "usd": 6018899,
+      "n": 6
+     },
+     {
+      "src": "211_80D5F3100",
+      "dst": "36709_80D86E340",
+      "usd": 5167837,
+      "n": 6
+     },
+     {
+      "src": "110_80CDE2C70",
+      "dst": "235580_80CEE0F00",
+      "usd": 3471473,
+      "n": 8
+     },
+     {
+      "src": "211_80CCA3790",
+      "dst": "235509_80CE89670",
+      "usd": 3258201,
+      "n": 8
+     },
+     {
+      "src": "211_80CEBF850",
+      "dst": "134920_80D71EBC0",
+      "usd": 2240883,
+      "n": 4
+     },
+     {
+      "src": "110_80CDF4480",
+      "dst": "115_80D5FF370",
+      "usd": 2236448,
+      "n": 6
+     },
+     {
+      "src": "235551_80CEEEEE0",
+      "dst": "135034_80CFB0780",
+      "usd": 1736165,
+      "n": 6
+     },
+     {
+      "src": "235551_80CEEEEE0",
+      "dst": "135104_80D87E370",
+      "usd": 1734542,
+      "n": 8
+     },
+     {
+      "src": "134976_80CE613D0",
+      "dst": "134976_80CEF1EA0",
+      "usd": 1671432,
+      "n": 6
+     },
+     {
+      "src": "235551_80CE6E8F0",
+      "dst": "29_80CE958E0",
+      "usd": 1484292,
+      "n": 8
+     },
+     {
+      "src": "115_80CF6E380",
+      "dst": "235551_80D79F1D0",
+      "usd": 1457917,
+      "n": 6
+     },
+     {
+      "src": "134920_80D86B060",
+      "dst": "29_80DB74960",
+      "usd": 1415160,
+      "n": 6
+     },
+     {
+      "src": "29_80CF67B30",
+      "dst": "135104_80DAF4270",
+      "usd": 940552,
+      "n": 10
+     },
+     {
+      "src": "29_80CEDC1C0",
+      "dst": "235874_80D60ECD0",
+      "usd": 918315,
+      "n": 10
+     },
+     {
+      "src": "135155_80CF5C1F0",
+      "dst": "235874_80D82FE70",
+      "usd": 895235,
+      "n": 10
+     },
+     {
+      "src": "135104_80D6D7A40",
+      "dst": "211_80D8E5E70",
+      "usd": 687839,
+      "n": 6
+     },
+     {
+      "src": "235509_80CE56EE0",
+      "dst": "136334_80D85E370",
+      "usd": 491617,
+      "n": 6
+     },
+     {
+      "src": "134939_80CE54E40",
+      "dst": "10_80CFE1630",
+      "usd": 491535,
+      "n": 2
+     },
+     {
+      "src": "211_80CCA6D40",
+      "dst": "134920_80CE20490",
+      "usd": 429730,
+      "n": 4
+     },
+     {
+      "src": "134976_80D61AF60",
+      "dst": "136334_80D815530",
+      "usd": 425943,
+      "n": 8
+     },
+     {
+      "src": "134939_80CEDCB10",
+      "dst": "235551_80DB808B0",
+      "usd": 384113,
+      "n": 6
+     },
+     {
+      "src": "29_80CDFBB00",
+      "dst": "134920_80CF78EF0",
+      "usd": 375563,
+      "n": 4
+     },
+     {
+      "src": "29_80CC99350",
+      "dst": "110_80CDFAB90",
+      "usd": 354381,
+      "n": 8
+     }
+    ],
+    "tool_log": [
+     {
+      "node": "evidence_agent",
+      "tool": "account_legs",
+      "params": {
+       "account": "70_100428930",
+       "day": "2022-09-09"
+      },
+      "why": "Examine inflows and outflows to understand the large volume and counterparties.",
+      "rows": 4,
+      "fact_ids": [
+       "F1",
+       "F2",
+       "F3",
+       "F4"
+      ],
+      "latency_s": 0.15
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "prior_alerts",
+      "params": {
+       "account": "70_100428930",
+       "day": "2022-09-09",
+       "days": 7
+      },
+      "why": "Check recent alert history in the past 7 days.",
+      "rows": 1,
+      "fact_ids": [
+       "F5"
+      ],
+      "latency_s": 0.011
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "counterparty_history",
+      "params": {
+       "account": "70_100428930",
+       "day": "2022-09-09",
+       "days": 7,
+       "top": 10
+      },
+      "why": "Determine if top counterparties are repeat entities and if they have prior alerts.",
+      "rows": 1,
+      "fact_ids": [
+       "F8"
+      ],
+      "latency_s": 0.257
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "peer_profile",
+      "params": {
+       "account": "70_100428930",
+       "day": "2022-09-09"
+      },
+      "why": "Assess how unusual today's activity is compared to the peer group.",
+      "rows": 1,
+      "fact_ids": [
+       "F7"
+      ],
+      "latency_s": 0.009
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "two_hop_flow",
+      "params": {
+       "account": "70_100428930",
+       "day": "2022-09-09",
+       "max_edges": 30
+      },
+      "why": "Trace where receivers sent the funds next to test gather-scatter and pass-through patterns.",
+      "rows": 1,
+      "fact_ids": [
+       "F9"
+      ],
+      "latency_s": 0.158
+     },
+     {
+      "node": "typology_agent",
+      "tool": "typology_search",
+      "params": {
+       "query": "fan-in many distinct senders 17 at 15 banks; fan-out many distinct receivers 423 at 27 banks; outflows 13,689.5 times inflows, funds did not pass through; receivers forward the money onward: 197 receivers sent on to 374 further accounts, a further layer of accounts, layering; onward payments converge on 11 common accounts, split and recombined; 1 counterparties were themselves alerted; peer deviation distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3"
+      },
+      "why": "fact-built query",
+      "rows": 3,
+      "fact_ids": [],
+      "latency_s": 7.705
+     }
+    ],
+    "llm_log": [
+     {
+      "node": "triage_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.77,
+      "input_tokens": 609,
+      "output_tokens": 508,
+      "prompt_hash": "5b7b67122a7d"
+     },
+     {
+      "node": "evidence_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 0.55,
+      "input_tokens": 1326,
+      "output_tokens": 7,
+      "prompt_hash": "89874deb6372"
+     },
+     {
+      "node": "typology_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 0.97,
+      "input_tokens": 1366,
+      "output_tokens": 86,
+      "prompt_hash": "ebe307d11676"
+     },
+     {
+      "node": "writer_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.96,
+      "input_tokens": 1968,
+      "output_tokens": 421,
+      "prompt_hash": "2856179a8ef2"
+     }
+    ],
+    "plan": {
+     "hypotheses": [
+      "T01",
+      "T02",
+      "T03",
+      "T10"
+     ],
+     "tool_calls": [
+      {
+       "tool": "account_legs",
+       "params": {
+        "account": "70_100428930",
+        "day": "2022-09-09"
+       },
+       "why": "Examine inflows and outflows to understand the large volume and counterparties."
+      },
+      {
+       "tool": "prior_alerts",
+       "params": {
+        "account": "70_100428930",
+        "day": "2022-09-09",
+        "days": 7
+       },
+       "why": "Check recent alert history in the past 7 days."
+      },
+      {
+       "tool": "counterparty_history",
+       "params": {
+        "account": "70_100428930",
+        "day": "2022-09-09",
+        "days": 7,
+        "top": 10
+       },
+       "why": "Determine if top counterparties are repeat entities and if they have prior alerts."
+      },
+      {
+       "tool": "peer_profile",
+       "params": {
+        "account": "70_100428930",
+        "day": "2022-09-09"
+       },
+       "why": "Assess how unusual today's activity is compared to the peer group."
+      },
+      {
+       "tool": "two_hop_flow",
+       "params": {
+        "account": "70_100428930",
+        "day": "2022-09-09",
+        "max_edges": 30
+       },
+       "why": "Trace where receivers sent the funds next to test gather-scatter and pass-through patterns."
+      }
+     ],
+     "source": "triage_agent"
+    },
+    "typology_hits": [
+     {
+      "id": "T01",
+      "name": "Fan-in (aggregation)",
+      "score": 0.4338,
+      "section": "Definition",
+      "chunk": "Fan-in (aggregation). Also called: gathering, collection, many-to-one. Definition: Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+      "problems": [],
+      "may_claim": true,
+      "definition": "Many different accounts send money to one account in a short period. Splitting the funds across many senders keeps each payment small and spreads the trail; the receiving account then holds or moves the combined amount.",
+      "requirements": [
+       "F2.n_senders >= 8",
+       "F1.n_in >= 8"
+      ]
+     },
+     {
+      "id": "T11",
+      "name": "Funnel account",
+      "score": 0.1268,
+      "section": "Red flags",
+      "chunk": "Funnel account. Also called: interstate funnel, collection account. Red flags: many senders at several banks, few receivers\npayments in from many sources, out in a few larger amounts",
+      "problems": [
+       "T11 needs F2.n_receivers <= 3, but it is 423"
+      ],
+      "may_claim": false,
+      "definition": "Many deposits or payments from different places flow into one account, and the money leaves again through a few large withdrawals or transfers. FinCEN describes this with cash deposits in one area and withdrawals in another.",
+      "requirements": [
+       "F2.n_senders >= 8",
+       "F2.n_sender_banks >= 3",
+       "F2.n_receivers <= 3"
+      ]
+     },
+     {
+      "id": "T02",
+      "name": "Fan-out (dispersal)",
+      "score": 0.1141,
+      "section": "Red flags",
+      "chunk": "Fan-out (dispersal). Also called: scatter, distribution, one-to-many. Red flags: many distinct receivers in one day, often at many banks\noutgoing payments of similar size, or round amounts\nreceivers that are new counterparties for this account\nthe dispersed money arrived shortly before (see T03, T10)",
+      "problems": [],
+      "may_claim": true,
+      "definition": "One account sends money to many different accounts in a short period. Dispersal breaks a large sum into many smaller payments, making it harder to follow and to link back.",
+      "requirements": [
+       "F2.n_receivers >= 8",
+       "F1.n_out >= 8"
+      ]
+     }
+    ],
+    "typology_choice": {
+     "typology_id": "T02",
+     "fact_ids": [
+      "F1",
+      "F2",
+      "F9"
+     ],
+     "rationale": "The account sent funds to 423 distinct receivers across 27 banks and further dispersed large sums through onward accounts, best fitting the fan-out dispersal pattern."
+    },
+    "draft": {
+     "raw": "{\n \"summary\": \"Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.\",\n \"typology_id\": \"T02\",\n \"red_flags\": [\n  {\n   \"text\": \"High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.\",\n   \"fact_ids\": [\n    \"F1\",\n    \"F2\"\n   ]\n  },\n  {\n   \"text\": \"Frequent prior alerts over the preceding week.\",\n   \"fact_ids\": [\n    \"F5\"\n   ]\n  },\n  {\n   \"text\": \"Significant onward movement of funds by receivers to further accounts.\",\n   \"fact_ids\": [\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and turnover for the account\",\n  \"Economic rationale for the high volume of outward transactions\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and KYC details\",\n  \"Compare transactional activity against expected turnover\",\n  \"Examine counterparties and onward transaction destinations for potential links\"\n ]\n}",
+     "narrative": {
+      "summary": "Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.",
+      "typology_id": "T02",
+      "red_flags": [
+       {
+        "text": "High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.",
+        "fact_ids": [
+         "F1",
+         "F2"
+        ]
+       },
+       {
+        "text": "Frequent prior alerts over the preceding week.",
+        "fact_ids": [
+         "F5"
+        ]
+       },
+       {
+        "text": "Significant onward movement of funds by receivers to further accounts.",
+        "fact_ids": [
+         "F9"
+        ]
+       }
+      ],
+      "missing_information": [
+       "Customer profile and KYC documentation",
+       "Expected business activity and turnover for the account",
+       "Economic rationale for the high volume of outward transactions"
+      ],
+      "next_steps": [
+       "Review customer onboarding files and KYC details",
+       "Compare transactional activity against expected turnover",
+       "Examine counterparties and onward transaction destinations for potential links"
+      ]
+     }
+    },
+    "validation": {
+     "errors": [],
+     "raw": "{\n \"summary\": \"Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.\",\n \"typology_id\": \"T02\",\n \"red_flags\": [\n  {\n   \"text\": \"High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.\",\n   \"fact_ids\": [\n    \"F1\",\n    \"F2\"\n   ]\n  },\n  {\n   \"text\": \"Frequent prior alerts over the preceding week.\",\n   \"fact_ids\": [\n    \"F5\"\n   ]\n  },\n  {\n   \"text\": \"Significant onward movement of funds by receivers to further accounts.\",\n   \"fact_ids\": [\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and turnover for the account\",\n  \"Economic rationale for the high volume of outward transactions\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and KYC details\",\n  \"Compare transactional activity against expected turnover\",\n  \"Examine counterparties and onward transaction destinations for potential links\"\n ]\n}",
+     "attempt": 1
+    },
+    "repair_count": 0,
+    "llm_calls": 4,
+    "tool_calls": 6,
+    "started": 1796199663.8099048,
+    "degraded": false,
+    "status": "passed"
+   },
+   "interrupt": {
+    "alert_id": "2022-09-09|70_100428930",
+    "run_id": "rec120208202",
+    "status": "passed",
+    "degraded": false,
+    "narrative": {
+     "summary": "Account 70_100428930 generated a risk score 72.2/100, rank 14 of 3,771 alerts that day [F6]. On 2022-09-09, total inflow was 10,446 USD and total outflow was 78,460,733 USD [F1]. Inflows arrived from 17 distinct accounts at 15 banks, while outflows went to 423 distinct accounts at 27 banks [F2]. This activity is consistent with fan-out [T02], supported by [F1], [F2], and [F9], as one account dispersed funds to numerous receivers and onward accounts. The alert warrants review.",
+     "typology_id": "T02",
+     "red_flags": [
+      {
+       "text": "High volume of outgoing transfers and large USD sent on a single day, alongside multiple inflows from distinct accounts and banks.",
+       "fact_ids": [
+        "F1",
+        "F2"
+       ]
+      },
+      {
+       "text": "Frequent prior alerts over the preceding week.",
+       "fact_ids": [
+        "F5"
+       ]
+      },
+      {
+       "text": "Significant onward movement of funds by receivers to further accounts.",
+       "fact_ids": [
+        "F9"
+       ]
+      }
+     ],
+     "missing_information": [
+      "Customer profile and KYC documentation",
+      "Expected business activity and turnover for the account",
+      "Economic rationale for the high volume of outward transactions"
+     ],
+     "next_steps": [
+      "Review customer onboarding files and KYC details",
+      "Compare transactional activity against expected turnover",
+      "Examine counterparties and onward transaction destinations for potential links"
+     ]
+    },
+    "validation": [],
+    "facts": [
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 70_100428930 received 17 transfers totalling 10,446 USD and sent 853 transfers totalling 78,460,733 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 17.0,
+       "in_usd": 10446.0,
+       "n_out": 853.0,
+       "out_usd": 78460733.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 17 distinct accounts at 15 banks; outflows went to 423 distinct accounts at 27 banks.",
+      "values": {
+       "n_senders": 17.0,
+       "n_sender_banks": 15.0,
+       "n_receivers": 423.0,
+       "n_receiver_banks": 27.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, inflows were 10,446 USD and outflows 143,000,005 USD; outflows were 13,689.5 times inflows, so funds did not simply pass through.",
+      "values": {
+       "in_2d_usd": 10446.0,
+       "out_2d_usd": 143000005.0,
+       "out_times_in": 13689.5,
+       "flag_no_pass_through": 1.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Cheque 418, Credit Card 249, Cash 203. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+      "values": {
+       "format_Cheque": 418.0,
+       "format_Cash": 203.0,
+       "format_Credit_Card": 249.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09",
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 7 of the previous 7 days (2022-09-02: R1_LARGE, R3_FANIN, R4_FANOUT; 2022-09-03: R4_FANOUT; 2022-09-04: R4_FANOUT; 2022-09-05: R1_LARGE, R4_FANOUT; 2022-09-06: R1_LARGE, R4_FANOUT; 2022-09-07: R1_LARGE, R4_FANOUT; 2022-09-08: R1_LARGE, R4_FANOUT).",
+      "values": {
+       "prior_alert_days": 7.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "70_100428930",
+       "2022-09-02",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F6",
+      "text": "Risk score 72.2/100 (scorecard v1.1), rank 14 of 3,771 alerts that day. Rules fired: R1_LARGE, R3_FANIN, R4_FANOUT.",
+      "values": {
+       "score": 72.2,
+       "score_scale": 100.0,
+       "rank_in_day": 14.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|70_100428930"
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P6 'mid-volume net senders, mixed formats \u00b7 high outflow/inflow ratio' (10.3% of accounts). Today's activity is at misalignment percentile 99.9 for this group (vs calibration-day accounts in the same group). Largest deviations: distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3.",
+      "values": {
+       "group_share_pct": 10.3,
+       "misalignment_pct": 99.9,
+       "dev1_z": 12.5,
+       "dev1_abs_z": 12.5,
+       "dev2_z": 9.7,
+       "dev2_abs_z": 9.7,
+       "dev3_z": 2.3,
+       "dev3_abs_z": 2.3
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|70_100428930"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 10 largest counterparties today, 10 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (134939_80D85BB10).",
+      "values": {
+       "n_top_counterparties": 10.0,
+       "n_repeat_counterparties": 10.0,
+       "n_alerted_counterparties": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "70_100428930",
+       "2022-09-09",
+       7,
+       10
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 197 of the account's 423 receivers sent money on to 374 further accounts, 344,998,531 USD in total; 131 of them sent on at least 50% of what this account sent them. 11 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 423.0,
+       "n_forwarding": 197.0,
+       "n_forwarding_50": 131.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 374.0,
+       "onward_usd": 344998531.0,
+       "n_converging": 11.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "70_100428930",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "decisions": [
+     "close",
+     "escalate",
+     "need_info"
+    ]
+   },
+   "next": [
+    "human_review"
+   ],
+   "audit": [
+    {
+     "ts": "2026-12-02 13:51:03",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"load_alert\", \"facts\": [\"F6\"]}"
+    },
+    {
+     "ts": "2026-12-02 13:51:05",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"triage_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.77, \"input_tokens\": 609, \"output_tokens\": 508, \"prompt_hash\": \"5b7b67122a7d\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:06",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"triage_agent\", \"plan\": {\"hypotheses\": [\"T01\", \"T02\", \"T03\", \"T10\"], \"tool_calls\": [{\"tool\": \"account_legs\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\"}, \"why\": \"Examine inflows and outflows to understand the large volume and counterparties.\"}, {\"tool\": \"prior_alerts\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"days\": 7}, \"why\": \"Check recent alert history in the past 7 days.\"}, {\"tool\": \"counterparty_history\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"days\": 7, \"top\": 10}, \"why\": \"Determine if top counterparties are repeat entities and if they have prior alerts.\"}, {\"tool\": \"peer_profile\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\"}, \"why\": \"Assess how unusual today's activity is compared to the peer group.\"}, {\"tool\": \"two_hop_flow\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"max_edges\": 30}, \"why\": \"Trace where receivers sent the funds next to test gather-scatter and pass-through patterns.\"}], \"source\": \"triage_agent\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:51:06",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"tool\": \"account_legs\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\"}, \"why\": \"Examine inflows and outflows to understand the large volume and counterparties.\", \"rows\": 4, \"fact_ids\": [\"F1\", \"F2\", \"F3\", \"F4\"], \"latency_s\": 0.15}"
+    },
+    {
+     "ts": "2026-12-02 13:51:06",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"tool\": \"prior_alerts\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"days\": 7}, \"why\": \"Check recent alert history in the past 7 days.\", \"rows\": 1, \"fact_ids\": [\"F5\"], \"latency_s\": 0.011}"
+    },
+    {
+     "ts": "2026-12-02 13:51:07",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"tool\": \"counterparty_history\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"days\": 7, \"top\": 10}, \"why\": \"Determine if top counterparties are repeat entities and if they have prior alerts.\", \"rows\": 1, \"fact_ids\": [\"F8\"], \"latency_s\": 0.257}"
+    },
+    {
+     "ts": "2026-12-02 13:51:07",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"tool\": \"peer_profile\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\"}, \"why\": \"Assess how unusual today's activity is compared to the peer group.\", \"rows\": 1, \"fact_ids\": [\"F7\"], \"latency_s\": 0.009}"
+    },
+    {
+     "ts": "2026-12-02 13:51:07",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"tool\": \"two_hop_flow\", \"params\": {\"account\": \"70_100428930\", \"day\": \"2022-09-09\", \"max_edges\": 30}, \"why\": \"Trace where receivers sent the funds next to test gather-scatter and pass-through patterns.\", \"rows\": 1, \"fact_ids\": [\"F9\"], \"latency_s\": 0.158}"
+    },
+    {
+     "ts": "2026-12-02 13:51:08",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 0.55, \"input_tokens\": 1326, \"output_tokens\": 7, \"prompt_hash\": \"89874deb6372\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:09",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"evidence_agent\", \"facts\": [\"F1\", \"F2\", \"F3\", \"F4\", \"F5\", \"F7\", \"F8\", \"F9\"], \"tool_calls\": 5}"
+    },
+    {
+     "ts": "2026-12-02 13:51:17",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"typology_agent\", \"tool\": \"typology_search\", \"params\": {\"query\": \"fan-in many distinct senders 17 at 15 banks; fan-out many distinct receivers 423 at 27 banks; outflows 13,689.5 times inflows, funds did not pass through; receivers forward the money onward: 197 receivers sent on to 374 further accounts, a further layer of accounts, layering; onward payments converge on 11 common accounts, split and recombined; 1 counterparties were themselves alerted; peer deviation distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3\"}, \"why\": \"fact-built query\", \"rows\": 3, \"fact_ids\": [], \"latency_s\": 7.705}"
+    },
+    {
+     "ts": "2026-12-02 13:51:24",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"typology_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 0.97, \"input_tokens\": 1366, \"output_tokens\": 86, \"prompt_hash\": \"ebe307d11676\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:24",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"typology_agent\", \"query\": \"fan-in many distinct senders 17 at 15 banks; fan-out many distinct receivers 423 at 27 banks; outflows 13,689.5 times inflows, funds did not pass through; receivers forward the money onward: 197 receivers sent on to 374 further accounts, a further layer of accounts, layering; onward payments converge on 11 common accounts, split and recombined; 1 counterparties were themselves alerted; peer deviation distinct receivers z=+12.5, outgoing transfers z=+9.7, USD sent z=+2.3\", \"candidates\": [\"T01\", \"T11\", \"T02\"], \"claimable\": [\"T01\", \"T02\"], \"choice\": {\"typology_id\": \"T02\", \"fact_ids\": [\"F1\", \"F2\", \"F9\"], \"rationale\": \"The account sent funds to 423 distinct receivers across 27 banks and further dispersed large sums through onward accounts, best fitting the fan-out dispersal pattern.\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:51:26",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"writer_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.96, \"input_tokens\": 1968, \"output_tokens\": 421, \"prompt_hash\": \"2856179a8ef2\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:27",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"writer_agent\", \"attempt\": 1}"
+    },
+    {
+     "ts": "2026-12-02 13:51:27",
+     "actor": "system",
+     "event": "validation",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"errors\": [], \"status\": \"passed\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:27",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208202\", \"node\": \"human_review\", \"paused\": true, \"status\": \"passed\"}"
+    }
+   ]
+  },
+  "2022-09-09|1124_800C9C7D0": {
+   "alert_id": "2022-09-09|1124_800C9C7D0",
+   "run_id": "rec120208203",
+   "thread_id": "2022-09-09|1124_800C9C7D0:rec120208203",
+   "model": "gemini-3.5-flash-lite",
+   "recorded_at": "2026-12-02 08:22 UTC",
+   "steps": [
+    {
+     "node": "load_alert",
+     "update": {
+      "alert_row": {
+       "alert_id": "2022-09-09|1124_800C9C7D0",
+       "account_id": "1124_800C9C7D0",
+       "day": "2022-09-09",
+       "score": 11.1,
+       "rules_fired": [
+        "R1_LARGE"
+       ],
+       "reasons": [
+        "Large value: largest transaction 20,165,315 USD"
+       ],
+       "scorecard_version": "v1.1"
+      },
+      "facts": [
+       {
+        "id": "F6",
+        "text": "Risk score 11.1/100 (scorecard v1.1), rank 3,770 of 3,771 alerts that day. Rules fired: R1_LARGE.",
+        "values": {
+         "score": 11.1,
+         "score_scale": 100.0,
+         "rank_in_day": 3770.0,
+         "alerts_in_day": 3771.0
+        },
+        "query_name": "alert_row",
+        "params": [
+         "2022-09-09",
+         "2022-09-09|1124_800C9C7D0"
+        ]
+       }
+      ],
+      "started": 1796199708.4455237,
+      "llm_calls": 0,
+      "tool_calls": 0,
+      "repair_count": 0,
+      "degraded": false,
+      "draft": null
+     }
+    },
+    {
+     "node": "triage_agent",
+     "update": {
+      "plan": {
+       "hypotheses": [
+        "T10",
+        "T03",
+        "T04"
+       ],
+       "tool_calls": [
+        {
+         "tool": "account_legs",
+         "params": {
+          "account": "1124_800C9C7D0",
+          "day": "2022-09-09"
+         },
+         "why": "Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats."
+        },
+        {
+         "tool": "prior_alerts",
+         "params": {
+          "account": "1124_800C9C7D0",
+          "day": "2022-09-09",
+          "days": 7
+         },
+         "why": "Check if the account had any recent alerts in the prior 7 days."
+        },
+        {
+         "tool": "counterparty_history",
+         "params": {
+          "account": "1124_800C9C7D0",
+          "day": "2022-09-09",
+          "days": 7,
+          "top": 5
+         },
+         "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted."
+        },
+        {
+         "tool": "peer_profile",
+         "params": {
+          "account": "1124_800C9C7D0",
+          "day": "2022-09-09"
+         },
+         "why": "Assess how unusual today's large transaction volume is compared to the account's peer group."
+        },
+        {
+         "tool": "two_hop_flow",
+         "params": {
+          "account": "1124_800C9C7D0",
+          "day": "2022-09-09",
+          "max_edges": 10
+         },
+         "why": "Trace where receivers sent the money next to test for scatter-gather or pass-through typologies."
+        }
+       ],
+       "source": "triage_agent"
+      },
+      "llm_calls": 1,
+      "llm_log": [
+       {
+        "node": "triage_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.63,
+        "input_tokens": 548,
+        "output_tokens": 527,
+        "prompt_hash": "9bfa9d52799c"
+       }
+      ]
+     }
+    },
+    {
+     "node": "evidence_agent",
+     "update": {
+      "facts": [
+       {
+        "id": "F1",
+        "text": "On 2022-09-09, account 1124_800C9C7D0 received 0 transfers totalling 0 USD and sent 5 transfers totalling 40,781,524 USD (self-transfers excluded).",
+        "values": {
+         "n_in": 0.0,
+         "in_usd": 0.0,
+         "n_out": 5.0,
+         "out_usd": 40781524.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09",
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F2",
+        "text": "Inflows came from 0 distinct accounts at 0 banks; outflows went to 2 distinct accounts at 2 banks.",
+        "values": {
+         "n_senders": 0.0,
+         "n_sender_banks": 0.0,
+         "n_receivers": 2.0,
+         "n_receiver_banks": 2.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09",
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F3",
+        "text": "Over 2022-09-08 and 2022-09-09, there were no inflows; outflows were 40,787,847 USD.",
+        "values": {
+         "in_2d_usd": 0.0,
+         "out_2d_usd": 40787847.0,
+         "flag_no_pass_through": 1.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09",
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F4",
+        "text": "Transactions by payment format: Credit Card 1, Cash 1, Cheque 1, Wire 1, ACH 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+        "values": {
+         "format_Credit_Card": 1.0,
+         "format_Cash": 1.0,
+         "format_Cheque": 1.0,
+         "format_Wire": 1.0,
+         "format_ACH": 1.0,
+         "n_currency_change": 0.0,
+         "n_high_risk_format": 0.0
+        },
+        "query_name": "account_legs",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09",
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       },
+       {
+        "id": "F5",
+        "text": "Alerted on 1 of the previous 7 days (2022-09-02: R1_LARGE).",
+        "values": {
+         "prior_alert_days": 1.0,
+         "history_window_days": 7.0
+        },
+        "query_name": "prior_alerts",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-02",
+         "2022-09-08"
+        ]
+       },
+       {
+        "id": "F8",
+        "text": "Of the 2 largest counterparties today, 2 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (28694_80E6EE610).",
+        "values": {
+         "n_top_counterparties": 2.0,
+         "n_repeat_counterparties": 2.0,
+         "n_alerted_counterparties": 1.0,
+         "history_window_days": 7.0
+        },
+        "query_name": "counterparty_history",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-09",
+         7,
+         5
+        ]
+       },
+       {
+        "id": "F7",
+        "text": "Peer group P5 'low-volume balanced, mixed formats \u00b7 high Cash share' (3.2% of accounts). Today's activity is at misalignment percentile 14.1 for this group (vs calibration-day accounts in the same group). Largest deviations: USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9.",
+        "values": {
+         "group_share_pct": 3.2,
+         "misalignment_pct": 14.1,
+         "dev1_z": 2.2,
+         "dev1_abs_z": 2.2,
+         "dev2_z": 2.2,
+         "dev2_abs_z": 2.2,
+         "dev3_z": 1.9,
+         "dev3_abs_z": 1.9
+        },
+        "query_name": "peer_profile",
+        "params": [
+         "2022-09-09|1124_800C9C7D0"
+        ]
+       },
+       {
+        "id": "F9",
+        "text": "Over 2022-09-08 and 2022-09-09, 2 of the account's 2 receivers sent money on to 2 further accounts, 37,398 USD in total (0% of what this account sent them); 1 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+        "values": {
+         "n_receivers_2d": 2.0,
+         "n_forwarding": 2.0,
+         "n_forwarding_50": 1.0,
+         "forward_share_min_pct": 50.0,
+         "n_second_hop": 2.0,
+         "onward_usd": 37398.0,
+         "n_converging": 0.0,
+         "n_return": 0.0,
+         "converging_min_senders": 2.0,
+         "onward_pct_of_sent": 0.0
+        },
+        "query_name": "two_hop_flow",
+        "params": [
+         "1124_800C9C7D0",
+         "2022-09-08",
+         "2022-09-09"
+        ]
+       }
+      ],
+      "edges": [
+       {
+        "src": "28694_80E6EE610",
+        "dst": "16535_8140A7120",
+        "usd": 32674,
+        "n": 6
+       },
+       {
+        "src": "21940_800C9C730",
+        "dst": "4726_80CD3FBE0",
+        "usd": 4724,
+        "n": 4
+       }
+      ],
+      "tool_log": [
+       {
+        "node": "evidence_agent",
+        "tool": "account_legs",
+        "params": {
+         "account": "1124_800C9C7D0",
+         "day": "2022-09-09"
+        },
+        "why": "Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats.",
+        "rows": 4,
+        "fact_ids": [
+         "F1",
+         "F2",
+         "F3",
+         "F4"
+        ],
+        "latency_s": 0.099
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "prior_alerts",
+        "params": {
+         "account": "1124_800C9C7D0",
+         "day": "2022-09-09",
+         "days": 7
+        },
+        "why": "Check if the account had any recent alerts in the prior 7 days.",
+        "rows": 1,
+        "fact_ids": [
+         "F5"
+        ],
+        "latency_s": 0.007
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "counterparty_history",
+        "params": {
+         "account": "1124_800C9C7D0",
+         "day": "2022-09-09",
+         "days": 7,
+         "top": 5
+        },
+        "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted.",
+        "rows": 1,
+        "fact_ids": [
+         "F8"
+        ],
+        "latency_s": 0.153
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "peer_profile",
+        "params": {
+         "account": "1124_800C9C7D0",
+         "day": "2022-09-09"
+        },
+        "why": "Assess how unusual today's large transaction volume is compared to the account's peer group.",
+        "rows": 1,
+        "fact_ids": [
+         "F7"
+        ],
+        "latency_s": 0.015
+       },
+       {
+        "node": "evidence_agent",
+        "tool": "two_hop_flow",
+        "params": {
+         "account": "1124_800C9C7D0",
+         "day": "2022-09-09",
+         "max_edges": 10
+        },
+        "why": "Trace where receivers sent the money next to test for scatter-gather or pass-through typologies.",
+        "rows": 1,
+        "fact_ids": [
+         "F9"
+        ],
+        "latency_s": 0.09
+       }
+      ],
+      "tool_calls": 5,
+      "llm_calls": 2,
+      "llm_log": [
+       {
+        "node": "evidence_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 0.61,
+        "input_tokens": 1059,
+        "output_tokens": 11,
+        "prompt_hash": "f56111dea4d2"
+       }
+      ]
+     }
+    },
+    {
+     "node": "typology_agent",
+     "update": {
+      "facts": [],
+      "edges": [],
+      "tool_log": [
+       {
+        "node": "typology_agent",
+        "tool": "typology_search",
+        "params": {
+         "query": "few receivers 2; no inflows, outgoing payments only; only outgoing transfers; receivers forward the money onward: 2 receivers sent on to 2 further accounts, a further layer of accounts, layering; chain of hops through accounts; 1 counterparties were themselves alerted; peer deviation USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9"
+        },
+        "why": "fact-built query",
+        "rows": 3,
+        "fact_ids": [],
+        "latency_s": 6.53
+       }
+      ],
+      "tool_calls": 6,
+      "typology_hits": [
+       {
+        "id": "T08",
+        "name": "Random layering chain",
+        "score": 0.6036,
+        "section": "What would weaken the hypothesis",
+        "chunk": "Random layering chain. Also called: random walk, chain. What would weaken the hypothesis: receivers keep the money (no onward hop)",
+        "problems": [],
+        "may_claim": true,
+        "definition": "Money hops through a chain of accounts controlled by the same party without returning to the start. Each hop is unremarkable alone; the chain is what matters.",
+        "requirements": [
+         "F2.n_receivers <= 3",
+         "F9.n_forwarding_50 >= 1"
+        ]
+       },
+       {
+        "id": "T07",
+        "name": "Stack (layered bipartite)",
+        "score": 0.1523,
+        "section": "Red flags",
+        "chunk": "Stack (layered bipartite). Also called: multi-layer transfer. Red flags: receivers of this account pay on to a further set of accounts within a short time",
+        "problems": [
+         "T07 needs F9.n_forwarding_50 >= 3, but it is 1"
+        ],
+        "may_claim": false,
+        "definition": "A bipartite pattern with an extra layer: money moves from input accounts to a middle layer and then to output accounts. Each layer adds distance from the source.",
+        "requirements": [
+         "F9.n_forwarding_50 >= 3",
+         "F9.n_second_hop >= 2"
+        ]
+       },
+       {
+        "id": "T10",
+        "name": "Rapid movement of funds (pass-through)",
+        "score": 0.1189,
+        "section": "What would weaken the hypothesis",
+        "chunk": "Rapid movement of funds (pass-through). Also called: pass-through, flow-through. What would weaken the hypothesis: outflows are much larger than inflows (F3 says funds did not pass through)\noutflows are routine payments of the account's own obligations",
+        "problems": [
+         "T10 needs F3.flag_no_pass_through == 0, but it is 1",
+         "T10 needs F3.out_pct_of_in >= 90, which the facts do not state",
+         "T10 needs F3.in_2d_usd >= 1e+06, but it is 0"
+        ],
+        "may_claim": false,
+        "definition": "Money arrives and most of it leaves again within a day or two, so the account holds little balance. The account acts as a conduit rather than a place where money is used.",
+        "requirements": [
+         "F3.flag_no_pass_through == 0",
+         "F3.out_pct_of_in >= 90",
+         "F3.in_2d_usd >= 1e+06"
+        ]
+       }
+      ],
+      "typology_choice": {
+       "typology_id": "T08",
+       "fact_ids": [
+        "F2",
+        "F9"
+       ],
+       "rationale": "T08 applies as the account sent funds to a small number of receivers (2 distinct accounts), and at least one of those receivers forwarded a significant portion of the received funds onward."
+      },
+      "llm_calls": 3,
+      "llm_log": [
+       {
+        "node": "typology_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.13,
+        "input_tokens": 1167,
+        "output_tokens": 83,
+        "prompt_hash": "a0038b7ec603"
+       }
+      ]
+     }
+    },
+    {
+     "node": "writer_agent",
+     "update": {
+      "draft": {
+       "raw": "{\n \"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].\",\n \"typology_id\": \"T08\",\n \"red_flags\": [\n  {\n   \"text\": \"Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day\",\n   \"fact_ids\": [\n    \"F1\"\n   ]\n  },\n  {\n   \"text\": \"Outflow volume reached 40,787,847 USD over a two-day window with no inflows\",\n   \"fact_ids\": [\n    \"F3\"\n   ]\n  },\n  {\n   \"text\": \"Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward\",\n   \"fact_ids\": [\n    \"F2\",\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and transaction volume\",\n  \"Source of funds and economic rationale for large outgoing transfers\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and business description\",\n  \"Examine historical transaction patterns and peer group comparison\",\n  \"Analyze counterparties and downstream receivers for potential links\"\n ]\n}"
+      },
+      "llm_calls": 4,
+      "llm_log": [
+       {
+        "node": "writer_agent",
+        "model": "gemini-3.5-flash-lite",
+        "latency_s": 1.89,
+        "input_tokens": 1838,
+        "output_tokens": 490,
+        "prompt_hash": "5403924c2054"
+       }
+      ]
+     }
+    },
+    {
+     "node": "validator",
+     "update": {
+      "validation": {
+       "errors": [],
+       "raw": "{\n \"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].\",\n \"typology_id\": \"T08\",\n \"red_flags\": [\n  {\n   \"text\": \"Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day\",\n   \"fact_ids\": [\n    \"F1\"\n   ]\n  },\n  {\n   \"text\": \"Outflow volume reached 40,787,847 USD over a two-day window with no inflows\",\n   \"fact_ids\": [\n    \"F3\"\n   ]\n  },\n  {\n   \"text\": \"Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward\",\n   \"fact_ids\": [\n    \"F2\",\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and transaction volume\",\n  \"Source of funds and economic rationale for large outgoing transfers\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and business description\",\n  \"Examine historical transaction patterns and peer group comparison\",\n  \"Analyze counterparties and downstream receivers for potential links\"\n ]\n}",
+       "attempt": 1
+      },
+      "status": "passed",
+      "draft": {
+       "raw": "{\n \"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].\",\n \"typology_id\": \"T08\",\n \"red_flags\": [\n  {\n   \"text\": \"Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day\",\n   \"fact_ids\": [\n    \"F1\"\n   ]\n  },\n  {\n   \"text\": \"Outflow volume reached 40,787,847 USD over a two-day window with no inflows\",\n   \"fact_ids\": [\n    \"F3\"\n   ]\n  },\n  {\n   \"text\": \"Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward\",\n   \"fact_ids\": [\n    \"F2\",\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and transaction volume\",\n  \"Source of funds and economic rationale for large outgoing transfers\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and business description\",\n  \"Examine historical transaction patterns and peer group comparison\",\n  \"Analyze counterparties and downstream receivers for potential links\"\n ]\n}",
+       "narrative": {
+        "summary": "On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].",
+        "typology_id": "T08",
+        "red_flags": [
+         {
+          "text": "Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day",
+          "fact_ids": [
+           "F1"
+          ]
+         },
+         {
+          "text": "Outflow volume reached 40,787,847 USD over a two-day window with no inflows",
+          "fact_ids": [
+           "F3"
+          ]
+         },
+         {
+          "text": "Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward",
+          "fact_ids": [
+           "F2",
+           "F9"
+          ]
+         }
+        ],
+        "missing_information": [
+         "Customer profile and KYC documentation",
+         "Expected business activity and transaction volume",
+         "Source of funds and economic rationale for large outgoing transfers"
+        ],
+        "next_steps": [
+         "Review customer onboarding files and business description",
+         "Examine historical transaction patterns and peer group comparison",
+         "Analyze counterparties and downstream receivers for potential links"
+        ]
+       }
+      }
+     }
+    },
+    {
+     "node": "__interrupt__",
+     "update": {}
+    }
+   ],
+   "state": {
+    "alert_id": "2022-09-09|1124_800C9C7D0",
+    "run_id": "rec120208203",
+    "alert_row": {
+     "alert_id": "2022-09-09|1124_800C9C7D0",
+     "account_id": "1124_800C9C7D0",
+     "day": "2022-09-09",
+     "score": 11.1,
+     "rules_fired": [
+      "R1_LARGE"
+     ],
+     "reasons": [
+      "Large value: largest transaction 20,165,315 USD"
+     ],
+     "scorecard_version": "v1.1"
+    },
+    "facts": [
+     {
+      "id": "F6",
+      "text": "Risk score 11.1/100 (scorecard v1.1), rank 3,770 of 3,771 alerts that day. Rules fired: R1_LARGE.",
+      "values": {
+       "score": 11.1,
+       "score_scale": 100.0,
+       "rank_in_day": 3770.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|1124_800C9C7D0"
+      ]
+     },
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 1124_800C9C7D0 received 0 transfers totalling 0 USD and sent 5 transfers totalling 40,781,524 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 0.0,
+       "in_usd": 0.0,
+       "n_out": 5.0,
+       "out_usd": 40781524.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 0 distinct accounts at 0 banks; outflows went to 2 distinct accounts at 2 banks.",
+      "values": {
+       "n_senders": 0.0,
+       "n_sender_banks": 0.0,
+       "n_receivers": 2.0,
+       "n_receiver_banks": 2.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, there were no inflows; outflows were 40,787,847 USD.",
+      "values": {
+       "in_2d_usd": 0.0,
+       "out_2d_usd": 40787847.0,
+       "flag_no_pass_through": 1.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Credit Card 1, Cash 1, Cheque 1, Wire 1, ACH 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+      "values": {
+       "format_Credit_Card": 1.0,
+       "format_Cash": 1.0,
+       "format_Cheque": 1.0,
+       "format_Wire": 1.0,
+       "format_ACH": 1.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 1 of the previous 7 days (2022-09-02: R1_LARGE).",
+      "values": {
+       "prior_alert_days": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-02",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 2 largest counterparties today, 2 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (28694_80E6EE610).",
+      "values": {
+       "n_top_counterparties": 2.0,
+       "n_repeat_counterparties": 2.0,
+       "n_alerted_counterparties": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-09",
+       7,
+       5
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P5 'low-volume balanced, mixed formats \u00b7 high Cash share' (3.2% of accounts). Today's activity is at misalignment percentile 14.1 for this group (vs calibration-day accounts in the same group). Largest deviations: USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9.",
+      "values": {
+       "group_share_pct": 3.2,
+       "misalignment_pct": 14.1,
+       "dev1_z": 2.2,
+       "dev1_abs_z": 2.2,
+       "dev2_z": 2.2,
+       "dev2_abs_z": 2.2,
+       "dev3_z": 1.9,
+       "dev3_abs_z": 1.9
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|1124_800C9C7D0"
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 2 of the account's 2 receivers sent money on to 2 further accounts, 37,398 USD in total (0% of what this account sent them); 1 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 2.0,
+       "n_forwarding": 2.0,
+       "n_forwarding_50": 1.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 2.0,
+       "onward_usd": 37398.0,
+       "n_converging": 0.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0,
+       "onward_pct_of_sent": 0.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "edges": [
+     {
+      "src": "28694_80E6EE610",
+      "dst": "16535_8140A7120",
+      "usd": 32674,
+      "n": 6
+     },
+     {
+      "src": "21940_800C9C730",
+      "dst": "4726_80CD3FBE0",
+      "usd": 4724,
+      "n": 4
+     }
+    ],
+    "tool_log": [
+     {
+      "node": "evidence_agent",
+      "tool": "account_legs",
+      "params": {
+       "account": "1124_800C9C7D0",
+       "day": "2022-09-09"
+      },
+      "why": "Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats.",
+      "rows": 4,
+      "fact_ids": [
+       "F1",
+       "F2",
+       "F3",
+       "F4"
+      ],
+      "latency_s": 0.099
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "prior_alerts",
+      "params": {
+       "account": "1124_800C9C7D0",
+       "day": "2022-09-09",
+       "days": 7
+      },
+      "why": "Check if the account had any recent alerts in the prior 7 days.",
+      "rows": 1,
+      "fact_ids": [
+       "F5"
+      ],
+      "latency_s": 0.007
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "counterparty_history",
+      "params": {
+       "account": "1124_800C9C7D0",
+       "day": "2022-09-09",
+       "days": 7,
+       "top": 5
+      },
+      "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted.",
+      "rows": 1,
+      "fact_ids": [
+       "F8"
+      ],
+      "latency_s": 0.153
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "peer_profile",
+      "params": {
+       "account": "1124_800C9C7D0",
+       "day": "2022-09-09"
+      },
+      "why": "Assess how unusual today's large transaction volume is compared to the account's peer group.",
+      "rows": 1,
+      "fact_ids": [
+       "F7"
+      ],
+      "latency_s": 0.015
+     },
+     {
+      "node": "evidence_agent",
+      "tool": "two_hop_flow",
+      "params": {
+       "account": "1124_800C9C7D0",
+       "day": "2022-09-09",
+       "max_edges": 10
+      },
+      "why": "Trace where receivers sent the money next to test for scatter-gather or pass-through typologies.",
+      "rows": 1,
+      "fact_ids": [
+       "F9"
+      ],
+      "latency_s": 0.09
+     },
+     {
+      "node": "typology_agent",
+      "tool": "typology_search",
+      "params": {
+       "query": "few receivers 2; no inflows, outgoing payments only; only outgoing transfers; receivers forward the money onward: 2 receivers sent on to 2 further accounts, a further layer of accounts, layering; chain of hops through accounts; 1 counterparties were themselves alerted; peer deviation USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9"
+      },
+      "why": "fact-built query",
+      "rows": 3,
+      "fact_ids": [],
+      "latency_s": 6.53
+     }
+    ],
+    "llm_log": [
+     {
+      "node": "triage_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.63,
+      "input_tokens": 548,
+      "output_tokens": 527,
+      "prompt_hash": "9bfa9d52799c"
+     },
+     {
+      "node": "evidence_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 0.61,
+      "input_tokens": 1059,
+      "output_tokens": 11,
+      "prompt_hash": "f56111dea4d2"
+     },
+     {
+      "node": "typology_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.13,
+      "input_tokens": 1167,
+      "output_tokens": 83,
+      "prompt_hash": "a0038b7ec603"
+     },
+     {
+      "node": "writer_agent",
+      "model": "gemini-3.5-flash-lite",
+      "latency_s": 1.89,
+      "input_tokens": 1838,
+      "output_tokens": 490,
+      "prompt_hash": "5403924c2054"
+     }
+    ],
+    "plan": {
+     "hypotheses": [
+      "T10",
+      "T03",
+      "T04"
+     ],
+     "tool_calls": [
+      {
+       "tool": "account_legs",
+       "params": {
+        "account": "1124_800C9C7D0",
+        "day": "2022-09-09"
+       },
+       "why": "Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats."
+      },
+      {
+       "tool": "prior_alerts",
+       "params": {
+        "account": "1124_800C9C7D0",
+        "day": "2022-09-09",
+        "days": 7
+       },
+       "why": "Check if the account had any recent alerts in the prior 7 days."
+      },
+      {
+       "tool": "counterparty_history",
+       "params": {
+        "account": "1124_800C9C7D0",
+        "day": "2022-09-09",
+        "days": 7,
+        "top": 5
+       },
+       "why": "Determine if today's top counterparties are repeat entities and whether they have been alerted."
+      },
+      {
+       "tool": "peer_profile",
+       "params": {
+        "account": "1124_800C9C7D0",
+        "day": "2022-09-09"
+       },
+       "why": "Assess how unusual today's large transaction volume is compared to the account's peer group."
+      },
+      {
+       "tool": "two_hop_flow",
+       "params": {
+        "account": "1124_800C9C7D0",
+        "day": "2022-09-09",
+        "max_edges": 10
+       },
+       "why": "Trace where receivers sent the money next to test for scatter-gather or pass-through typologies."
+      }
+     ],
+     "source": "triage_agent"
+    },
+    "typology_hits": [
+     {
+      "id": "T08",
+      "name": "Random layering chain",
+      "score": 0.6036,
+      "section": "What would weaken the hypothesis",
+      "chunk": "Random layering chain. Also called: random walk, chain. What would weaken the hypothesis: receivers keep the money (no onward hop)",
+      "problems": [],
+      "may_claim": true,
+      "definition": "Money hops through a chain of accounts controlled by the same party without returning to the start. Each hop is unremarkable alone; the chain is what matters.",
+      "requirements": [
+       "F2.n_receivers <= 3",
+       "F9.n_forwarding_50 >= 1"
+      ]
+     },
+     {
+      "id": "T07",
+      "name": "Stack (layered bipartite)",
+      "score": 0.1523,
+      "section": "Red flags",
+      "chunk": "Stack (layered bipartite). Also called: multi-layer transfer. Red flags: receivers of this account pay on to a further set of accounts within a short time",
+      "problems": [
+       "T07 needs F9.n_forwarding_50 >= 3, but it is 1"
+      ],
+      "may_claim": false,
+      "definition": "A bipartite pattern with an extra layer: money moves from input accounts to a middle layer and then to output accounts. Each layer adds distance from the source.",
+      "requirements": [
+       "F9.n_forwarding_50 >= 3",
+       "F9.n_second_hop >= 2"
+      ]
+     },
+     {
+      "id": "T10",
+      "name": "Rapid movement of funds (pass-through)",
+      "score": 0.1189,
+      "section": "What would weaken the hypothesis",
+      "chunk": "Rapid movement of funds (pass-through). Also called: pass-through, flow-through. What would weaken the hypothesis: outflows are much larger than inflows (F3 says funds did not pass through)\noutflows are routine payments of the account's own obligations",
+      "problems": [
+       "T10 needs F3.flag_no_pass_through == 0, but it is 1",
+       "T10 needs F3.out_pct_of_in >= 90, which the facts do not state",
+       "T10 needs F3.in_2d_usd >= 1e+06, but it is 0"
+      ],
+      "may_claim": false,
+      "definition": "Money arrives and most of it leaves again within a day or two, so the account holds little balance. The account acts as a conduit rather than a place where money is used.",
+      "requirements": [
+       "F3.flag_no_pass_through == 0",
+       "F3.out_pct_of_in >= 90",
+       "F3.in_2d_usd >= 1e+06"
+      ]
+     }
+    ],
+    "typology_choice": {
+     "typology_id": "T08",
+     "fact_ids": [
+      "F2",
+      "F9"
+     ],
+     "rationale": "T08 applies as the account sent funds to a small number of receivers (2 distinct accounts), and at least one of those receivers forwarded a significant portion of the received funds onward."
+    },
+    "draft": {
+     "raw": "{\n \"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].\",\n \"typology_id\": \"T08\",\n \"red_flags\": [\n  {\n   \"text\": \"Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day\",\n   \"fact_ids\": [\n    \"F1\"\n   ]\n  },\n  {\n   \"text\": \"Outflow volume reached 40,787,847 USD over a two-day window with no inflows\",\n   \"fact_ids\": [\n    \"F3\"\n   ]\n  },\n  {\n   \"text\": \"Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward\",\n   \"fact_ids\": [\n    \"F2\",\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and transaction volume\",\n  \"Source of funds and economic rationale for large outgoing transfers\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and business description\",\n  \"Examine historical transaction patterns and peer group comparison\",\n  \"Analyze counterparties and downstream receivers for potential links\"\n ]\n}",
+     "narrative": {
+      "summary": "On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].",
+      "typology_id": "T08",
+      "red_flags": [
+       {
+        "text": "Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day",
+        "fact_ids": [
+         "F1"
+        ]
+       },
+       {
+        "text": "Outflow volume reached 40,787,847 USD over a two-day window with no inflows",
+        "fact_ids": [
+         "F3"
+        ]
+       },
+       {
+        "text": "Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward",
+        "fact_ids": [
+         "F2",
+         "F9"
+        ]
+       }
+      ],
+      "missing_information": [
+       "Customer profile and KYC documentation",
+       "Expected business activity and transaction volume",
+       "Source of funds and economic rationale for large outgoing transfers"
+      ],
+      "next_steps": [
+       "Review customer onboarding files and business description",
+       "Examine historical transaction patterns and peer group comparison",
+       "Analyze counterparties and downstream receivers for potential links"
+      ]
+     }
+    },
+    "validation": {
+     "errors": [],
+     "raw": "{\n \"summary\": \"On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].\",\n \"typology_id\": \"T08\",\n \"red_flags\": [\n  {\n   \"text\": \"Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day\",\n   \"fact_ids\": [\n    \"F1\"\n   ]\n  },\n  {\n   \"text\": \"Outflow volume reached 40,787,847 USD over a two-day window with no inflows\",\n   \"fact_ids\": [\n    \"F3\"\n   ]\n  },\n  {\n   \"text\": \"Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward\",\n   \"fact_ids\": [\n    \"F2\",\n    \"F9\"\n   ]\n  }\n ],\n \"missing_information\": [\n  \"Customer profile and KYC documentation\",\n  \"Expected business activity and transaction volume\",\n  \"Source of funds and economic rationale for large outgoing transfers\"\n ],\n \"next_steps\": [\n  \"Review customer onboarding files and business description\",\n  \"Examine historical transaction patterns and peer group comparison\",\n  \"Analyze counterparties and downstream receivers for potential links\"\n ]\n}",
+     "attempt": 1
+    },
+    "repair_count": 0,
+    "llm_calls": 4,
+    "tool_calls": 6,
+    "started": 1796199708.4455237,
+    "degraded": false,
+    "status": "passed"
+   },
+   "interrupt": {
+    "alert_id": "2022-09-09|1124_800C9C7D0",
+    "run_id": "rec120208203",
+    "status": "passed",
+    "degraded": false,
+    "narrative": {
+     "summary": "On 2022-09-09, account 1124_800C9C7D0 received 0 USD total inflow and sent 40,781,524 USD total outflow [F1]. The account triggered rule R1_LARGE with a risk score 11.1/100, rank 3,770 of 3,771 alerts that day [F6]. Outflows went to 2 distinct accounts at 2 banks [F2]. Over 2022-09-08 and 2022-09-09, outflows were 40,787,847 USD with no inflows [F3]. One of the receivers forwarded at least 50% of the funds onward [F9]. This activity is consistent with random layering chain [T08] [F2, F9].",
+     "typology_id": "T08",
+     "red_flags": [
+      {
+       "text": "Large outgoing transfers totaling 40,781,524 USD with 0 USD in inflows on the alert day",
+       "fact_ids": [
+        "F1"
+       ]
+      },
+      {
+       "text": "Outflow volume reached 40,787,847 USD over a two-day window with no inflows",
+       "fact_ids": [
+        "F3"
+       ]
+      },
+      {
+       "text": "Outflows went to 2 distinct accounts, with at least one receiver forwarding at least 50% of the received funds onward",
+       "fact_ids": [
+        "F2",
+        "F9"
+       ]
+      }
+     ],
+     "missing_information": [
+      "Customer profile and KYC documentation",
+      "Expected business activity and transaction volume",
+      "Source of funds and economic rationale for large outgoing transfers"
+     ],
+     "next_steps": [
+      "Review customer onboarding files and business description",
+      "Examine historical transaction patterns and peer group comparison",
+      "Analyze counterparties and downstream receivers for potential links"
+     ]
+    },
+    "validation": [],
+    "facts": [
+     {
+      "id": "F1",
+      "text": "On 2022-09-09, account 1124_800C9C7D0 received 0 transfers totalling 0 USD and sent 5 transfers totalling 40,781,524 USD (self-transfers excluded).",
+      "values": {
+       "n_in": 0.0,
+       "in_usd": 0.0,
+       "n_out": 5.0,
+       "out_usd": 40781524.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F2",
+      "text": "Inflows came from 0 distinct accounts at 0 banks; outflows went to 2 distinct accounts at 2 banks.",
+      "values": {
+       "n_senders": 0.0,
+       "n_sender_banks": 0.0,
+       "n_receivers": 2.0,
+       "n_receiver_banks": 2.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F3",
+      "text": "Over 2022-09-08 and 2022-09-09, there were no inflows; outflows were 40,787,847 USD.",
+      "values": {
+       "in_2d_usd": 0.0,
+       "out_2d_usd": 40787847.0,
+       "flag_no_pass_through": 1.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F4",
+      "text": "Transactions by payment format: Credit Card 1, Cash 1, Cheque 1, Wire 1, ACH 1. 0 transactions involved a currency change; 0 used a high-risk format (Bitcoin).",
+      "values": {
+       "format_Credit_Card": 1.0,
+       "format_Cash": 1.0,
+       "format_Cheque": 1.0,
+       "format_Wire": 1.0,
+       "format_ACH": 1.0,
+       "n_currency_change": 0.0,
+       "n_high_risk_format": 0.0
+      },
+      "query_name": "account_legs",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09",
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     },
+     {
+      "id": "F5",
+      "text": "Alerted on 1 of the previous 7 days (2022-09-02: R1_LARGE).",
+      "values": {
+       "prior_alert_days": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "prior_alerts",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-02",
+       "2022-09-08"
+      ]
+     },
+     {
+      "id": "F6",
+      "text": "Risk score 11.1/100 (scorecard v1.1), rank 3,770 of 3,771 alerts that day. Rules fired: R1_LARGE.",
+      "values": {
+       "score": 11.1,
+       "score_scale": 100.0,
+       "rank_in_day": 3770.0,
+       "alerts_in_day": 3771.0
+      },
+      "query_name": "alert_row",
+      "params": [
+       "2022-09-09",
+       "2022-09-09|1124_800C9C7D0"
+      ]
+     },
+     {
+      "id": "F7",
+      "text": "Peer group P5 'low-volume balanced, mixed formats \u00b7 high Cash share' (3.2% of accounts). Today's activity is at misalignment percentile 14.1 for this group (vs calibration-day accounts in the same group). Largest deviations: USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9.",
+      "values": {
+       "group_share_pct": 3.2,
+       "misalignment_pct": 14.1,
+       "dev1_z": 2.2,
+       "dev1_abs_z": 2.2,
+       "dev2_z": 2.2,
+       "dev2_abs_z": 2.2,
+       "dev3_z": 1.9,
+       "dev3_abs_z": 1.9
+      },
+      "query_name": "peer_profile",
+      "params": [
+       "2022-09-09|1124_800C9C7D0"
+      ]
+     },
+     {
+      "id": "F8",
+      "text": "Of the 2 largest counterparties today, 2 also transacted with this account in the previous 7 days, and 1 were themselves alerted between 2022-09-02 and 2022-09-09 (28694_80E6EE610).",
+      "values": {
+       "n_top_counterparties": 2.0,
+       "n_repeat_counterparties": 2.0,
+       "n_alerted_counterparties": 1.0,
+       "history_window_days": 7.0
+      },
+      "query_name": "counterparty_history",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-09",
+       7,
+       5
+      ]
+     },
+     {
+      "id": "F9",
+      "text": "Over 2022-09-08 and 2022-09-09, 2 of the account's 2 receivers sent money on to 2 further accounts, 37,398 USD in total (0% of what this account sent them); 1 of them sent on at least 50% of what this account sent them. 0 onward accounts received from 2 or more of these receivers; 0 onward payment destinations led back to this account or one of its senders.",
+      "values": {
+       "n_receivers_2d": 2.0,
+       "n_forwarding": 2.0,
+       "n_forwarding_50": 1.0,
+       "forward_share_min_pct": 50.0,
+       "n_second_hop": 2.0,
+       "onward_usd": 37398.0,
+       "n_converging": 0.0,
+       "n_return": 0.0,
+       "converging_min_senders": 2.0,
+       "onward_pct_of_sent": 0.0
+      },
+      "query_name": "two_hop_flow",
+      "params": [
+       "1124_800C9C7D0",
+       "2022-09-08",
+       "2022-09-09"
+      ]
+     }
+    ],
+    "decisions": [
+     "close",
+     "escalate",
+     "need_info"
+    ]
+   },
+   "next": [
+    "human_review"
+   ],
+   "audit": [
+    {
+     "ts": "2026-12-02 13:51:48",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"load_alert\", \"facts\": [\"F6\"]}"
+    },
+    {
+     "ts": "2026-12-02 13:51:50",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"triage_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.63, \"input_tokens\": 548, \"output_tokens\": 527, \"prompt_hash\": \"9bfa9d52799c\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:50",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"triage_agent\", \"plan\": {\"hypotheses\": [\"T10\", \"T03\", \"T04\"], \"tool_calls\": [{\"tool\": \"account_legs\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\"}, \"why\": \"Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats.\"}, {\"tool\": \"prior_alerts\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"days\": 7}, \"why\": \"Check if the account had any recent alerts in the prior 7 days.\"}, {\"tool\": \"counterparty_history\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"days\": 7, \"top\": 5}, \"why\": \"Determine if today's top counterparties are repeat entities and whether they have been alerted.\"}, {\"tool\": \"peer_profile\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\"}, \"why\": \"Assess how unusual today's large transaction volume is compared to the account's peer group.\"}, {\"tool\": \"two_hop_flow\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"max_edges\": 10}, \"why\": \"Trace where receivers sent the money next to test for scatter-gather or pass-through typologies.\"}], \"source\": \"triage_agent\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:51:51",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"tool\": \"account_legs\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\"}, \"why\": \"Always needed to examine today's inflows, outflows, pass-through metrics, and payment formats.\", \"rows\": 4, \"fact_ids\": [\"F1\", \"F2\", \"F3\", \"F4\"], \"latency_s\": 0.099}"
+    },
+    {
+     "ts": "2026-12-02 13:51:51",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"tool\": \"prior_alerts\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"days\": 7}, \"why\": \"Check if the account had any recent alerts in the prior 7 days.\", \"rows\": 1, \"fact_ids\": [\"F5\"], \"latency_s\": 0.007}"
+    },
+    {
+     "ts": "2026-12-02 13:51:51",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"tool\": \"counterparty_history\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"days\": 7, \"top\": 5}, \"why\": \"Determine if today's top counterparties are repeat entities and whether they have been alerted.\", \"rows\": 1, \"fact_ids\": [\"F8\"], \"latency_s\": 0.153}"
+    },
+    {
+     "ts": "2026-12-02 13:51:51",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"tool\": \"peer_profile\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\"}, \"why\": \"Assess how unusual today's large transaction volume is compared to the account's peer group.\", \"rows\": 1, \"fact_ids\": [\"F7\"], \"latency_s\": 0.015}"
+    },
+    {
+     "ts": "2026-12-02 13:51:52",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"tool\": \"two_hop_flow\", \"params\": {\"account\": \"1124_800C9C7D0\", \"day\": \"2022-09-09\", \"max_edges\": 10}, \"why\": \"Trace where receivers sent the money next to test for scatter-gather or pass-through typologies.\", \"rows\": 1, \"fact_ids\": [\"F9\"], \"latency_s\": 0.09}"
+    },
+    {
+     "ts": "2026-12-02 13:51:53",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 0.61, \"input_tokens\": 1059, \"output_tokens\": 11, \"prompt_hash\": \"f56111dea4d2\"}"
+    },
+    {
+     "ts": "2026-12-02 13:51:53",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"evidence_agent\", \"facts\": [\"F1\", \"F2\", \"F3\", \"F4\", \"F5\", \"F7\", \"F8\", \"F9\"], \"tool_calls\": 5}"
+    },
+    {
+     "ts": "2026-12-02 13:52:00",
+     "actor": "system",
+     "event": "tool_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"typology_agent\", \"tool\": \"typology_search\", \"params\": {\"query\": \"few receivers 2; no inflows, outgoing payments only; only outgoing transfers; receivers forward the money onward: 2 receivers sent on to 2 further accounts, a further layer of accounts, layering; chain of hops through accounts; 1 counterparties were themselves alerted; peer deviation USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9\"}, \"why\": \"fact-built query\", \"rows\": 3, \"fact_ids\": [], \"latency_s\": 6.53}"
+    },
+    {
+     "ts": "2026-12-02 13:52:06",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"typology_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.13, \"input_tokens\": 1167, \"output_tokens\": 83, \"prompt_hash\": \"a0038b7ec603\"}"
+    },
+    {
+     "ts": "2026-12-02 13:52:07",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"typology_agent\", \"query\": \"few receivers 2; no inflows, outgoing payments only; only outgoing transfers; receivers forward the money onward: 2 receivers sent on to 2 further accounts, a further layer of accounts, layering; chain of hops through accounts; 1 counterparties were themselves alerted; peer deviation USD sent z=+2.2, distinct receivers z=+2.2, outgoing transfers z=+1.9\", \"candidates\": [\"T08\", \"T07\", \"T10\"], \"claimable\": [\"T08\"], \"choice\": {\"typology_id\": \"T08\", \"fact_ids\": [\"F2\", \"F9\"], \"rationale\": \"T08 applies as the account sent funds to a small number of receivers (2 distinct accounts), and at least one of those receivers forwarded a significant portion of the received funds onward.\"}}"
+    },
+    {
+     "ts": "2026-12-02 13:52:09",
+     "actor": "system",
+     "event": "llm_call",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"writer_agent\", \"model\": \"gemini-3.5-flash-lite\", \"latency_s\": 1.89, \"input_tokens\": 1838, \"output_tokens\": 490, \"prompt_hash\": \"5403924c2054\"}"
+    },
+    {
+     "ts": "2026-12-02 13:52:09",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"writer_agent\", \"attempt\": 1}"
+    },
+    {
+     "ts": "2026-12-02 13:52:09",
+     "actor": "system",
+     "event": "validation",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"errors\": [], \"status\": \"passed\"}"
+    },
+    {
+     "ts": "2026-12-02 13:52:09",
+     "actor": "system",
+     "event": "agent_step",
+     "payload_json": "{\"run_id\": \"rec120208203\", \"node\": \"human_review\", \"paused\": true, \"status\": \"passed\"}"
+    }
+   ]
+  }
+ }
+}

@@ -218,28 +218,38 @@ The queries were written after the library and share its vocabulary, which flatt
 - **Bipartite stays at 10%:** T06 is not claimable (see the definition fix below). Its 10% comes from alerts also linked to another pattern.
 - **A possible fix is listed under [v2 next steps](#v2-next-steps).** It is not applied to these numbers.
 
-### C. Agent graph vs single call (run 2: `results/agent_eval_run2.json`; run 1: `results/agent_eval_run1.json`)
+### C. Agent graph vs single call (run 3: `results/agent_eval_run3.json`; earlier runs kept)
 
-**Run 3 is pending.** It was meant to re-test with the revised T04/T06/T07/T08 requirements below, but Gemini's free-tier quota ran out (`429 RESOURCE_EXHAUSTED`). 18 of 20 single calls and all 20 agent runs fell back to "unavailable" or the fixed path. That file is kept as `results/agent_eval_run3_quota_exhausted.json`; it shows graceful degradation, not a comparison. The table below is run 2, which used the **earlier** T04–T08 requirements.
-
-Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. The agent ran until the human-review pause and was not resumed, so no decision was recorded.
+Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. Run 3 uses the revised T04–T08 requirements (definition fix below). The agent ran until the human-review pause and was not resumed, so no decision was recorded. The quota guard was on and did not trip: no 429s, and no degraded runs.
 
 | | Single call (facts F1–F7) | Agent graph (F1–F9) |
 |---|---|---|
-| Passed first time / repaired / blocked / degraded | 15 / 5 / 0 / 0 | **19 / 1 / 0 / 0** |
-| First-attempt typology evidence-check failures | 3 | 1 |
-| Multi-hop typologies named (T04–T08) | 0 (not retrievable without F9) | 3 (random chain ×2, stack ×1) |
+| Passed first time / repaired / blocked / degraded | 17 / 3 / 0 / 0 | **20 / 0 / 0 / 0** |
+| First-attempt typology evidence-check failures | 3 | 0 |
+| Multi-hop typologies named (T04–T08) | 0 (not retrievable without F9) | 2 (random chain ×2) |
 | Typology accuracy vs true pattern (4 linked true alerts) / "unclear" | 0 of 4 / 1 of 4 | 0 of 4 / 0 of 4 |
-| LLM calls / tool calls per alert (mean) | 1.25 / 0 | 4.05 / 5.95 |
-| Tokens per alert (mean, input / output) | 2,137 / 475 | 4,834 / 1,036 |
-| Latency per alert (median / max) | 2.3 s / 11.8 s | 7.5 s / 52.8 s |
+| LLM calls / tool calls per alert (mean) | 1.15 / 0 | 4.00 / 5.95 |
+| Tokens per alert (mean, input / output) | 1,932 / 433 | 4,919 / 1,070 |
+| Latency per alert (median / max) | 6.7 s / 15.0 s | 19.2 s / 25.0 s |
 
-**Two runs:** in run 1, the agent's typology matched the single call's on **all 20 alerts**. The agent gathered two-hop evidence (F9), but the retrieval query was built only from F1–F7, so multi-hop typologies were never retrieved. With F9 included, 14 of the 20 alerts meet a multi-hop typology's requirements. I fixed the query builder, which was a design gap found in the code, not tuned on labels, and ran again (run 2, above). Run 1 had 16 / 4 first-pass / repaired for the single call and 18 / 2 for the agent.
+Run 3's latencies are higher than run 2's for both methods. That points to the service being slower on the day, so compare latency within a run, not across runs. Run 3 also has no retry waits, because a 429 is no longer retried.
+
+**Run 3 on the 4 linked true alerts.** Neither method names the true typology. The scatter-gather alert is "unclear" for the single call and random chain (T08) for the agent. The bipartite alert and both stack alerts are fan-out (T02) for both methods. The claimability eval above suggests why: bipartite is not claimable, and stack is claimable but rarely retrieved.
+
+**Run 2** (`results/agent_eval_run2.json`, earlier T04–T08 requirements):
+- Passed first time / repaired: single call 15 / 5, agent 19 / 1.
+- Multi-hop typologies named by the agent: 3 (random chain ×2, stack ×1).
+- Accuracy on the 4 linked alerts: 0 of 4 for both methods.
+- LLM calls per alert: 1.25 vs 4.05. Input tokens: 2,137 vs 4,834. Median latency: 2.3 s vs 7.5 s.
+
+`results/agent_eval_run3_quota_exhausted.json` is an earlier run 3 attempt that ran out of quota. It shows graceful degradation, not a comparison.
+
+**Run 1:** in run 1, the agent's typology matched the single call's on **all 20 alerts**. The agent gathered two-hop evidence (F9), but the retrieval query was built only from F1–F7, so multi-hop typologies were never retrieved. With F9 included, 14 of the 20 alerts meet a multi-hop typology's requirements. I fixed the query builder, which was a design gap found in the code, not tuned on labels, and ran again (run 2). Run 1 had 16 / 4 first-pass / repaired for the single call and 18 / 2 for the agent.
 
 **Verdict:**
-- **The agent isn't shown to be more accurate.** Only 4 alerts in this sample link to a true pattern, and both methods get 0.
+- **The agent isn't shown to be more accurate.** Only 4 alerts in this sample link to a true pattern, and both methods get 0 in all three runs.
 - **What it adds:** more first-attempt passes, a traceable plan with tool calls, follow-up evidence (two-hop flows, counterparty history), and multi-hop typology claims that are checked against that evidence.
-- **What it costs:** about 3× the LLM calls, 2.3× the input tokens, and 3× the latency.
+- **What it costs (run 3):** about 3.5× the LLM calls, 2.5× the input tokens, and 2.9× the median latency.
 
 ### v2 limitations
 
@@ -268,7 +278,6 @@ Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. 
   1. Fix the rule in advance.
   2. Measure it on alerts that weren't used to design it, for example another AMLworld dataset such as LI-Small.
   3. Report the trade-off as well as accuracy: fewer "unclear" answers can also mean more confident wrong claims.
-- **Re-run the agent eval (run 3)** with the revised T04–T08 requirements once the Gemini quota resets.
 
 ## Run it
 
