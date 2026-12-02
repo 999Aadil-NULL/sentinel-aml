@@ -216,7 +216,7 @@ The queries were written after the library and share its vocabulary, which flatt
 - **Retrieval is now the bottleneck.** The true typology is claimable much more often than it reaches the top 3 (top-3 11%). Stack is the clearest case: claimable for 79% of stack alerts but retrieved for 6%.
 - **The two approaches agree:** the one-hop top-1 (4%) matches the LLM narrative's accuracy on the same 144 alerts (4.2%).
 - **Bipartite stays at 10%:** T06 is not claimable (see the definition fix below). Its 10% comes from alerts also linked to another pattern.
-- **What I'd change next:** pick candidates from the claimable typologies, ranked by retrieval score, instead of filtering the top 3. I haven't done it, because these are the numbers it would be judged on.
+- **A possible fix is listed under [v2 next steps](#v2-next-steps).** It is not applied to these numbers.
 
 ### C. Agent graph vs single call (run 2: `results/agent_eval_run2.json`; run 1: `results/agent_eval_run1.json`)
 
@@ -254,6 +254,16 @@ Same 20 report-day alerts as the narrative eval, using `gemini-3.5-flash-lite`. 
   The changes were made from the typology definitions in the library, before the claimability eval above was run. `n_forwarding_50` is an approximation: a receiver's onward total includes all its outgoing payments in the window, and the order of payments isn't checked. Details are in `kb/typologies/README.md`.
 - **Typology accuracy is limited by the evidence.** Two-hop flows cover one extra hop in a two-day window; stack and bipartite schemes can span more.
 - **The samples are small and the LLM varies between runs,** so every run is reported. The peer model's K is at the edge of its grid.
+
+### v2 next steps
+
+- **Choose typologies by retrieval score among the claimable ones (not implemented).** Today the system takes retrieval's top 3 and keeps those whose evidence requirements pass. The alternative is to run the requirement checks on all 12 typologies first, then rank only the claimable ones by retrieval score. This would stop typologies that can't be claimed, such as funnel account (T11), from using up candidate slots. On the claimability eval, top-1 and top-3 accuracy would be capped by the two-hop ceiling (43%), not by retrieval.
+
+  **Why it wasn't applied after the fact:** the idea came from reading the labelled claimability results above. Changing the selection rule and then reporting it on the same 144 alerts would make those alerts both the tuning set and the test set. The improvement would look larger than it is, against the rule that labels are for evaluation only. To test it fairly:
+  1. Fix the rule in advance.
+  2. Measure it on alerts that weren't used to design it, for example another AMLworld dataset such as LI-Small.
+  3. Report the trade-off as well as accuracy: fewer "unclear" answers can also mean more confident wrong claims.
+- **Re-run the agent eval (run 3)** with the revised T04–T08 requirements once the Gemini quota resets.
 
 ## Run it
 
