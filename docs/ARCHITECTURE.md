@@ -118,7 +118,7 @@ DuckDB table `audit_events` (insert-only): `event_id, ts, alert_id, actor, event
 
 ```
 aml-copilot/
-├── CLAUDE.md README.md config.yaml .env.example pyproject.toml
+├── README.md config.yaml .env.example pyproject.toml
 ├── data/        (gitignored)
 ├── src/ ingest.py rules.py label.py score.py evaluate.py evidence.py llm.py narrative.py validator.py audit.py
 ├── prompts/narrative_v1.md

@@ -1,4 +1,4 @@
-mode: v1          # v1 | v2 (docs/V2_PLAN.md). v1 = the v1.1 pipeline, unchanged; v2 adds peer groups, typology RAG, agents
+mode: v1          # v1 | v2. v1 = the v1.1 pipeline, unchanged; v2 adds peer groups, typology RAG, agents
 dataset: HI-Small   # file prefix in data/raw (HI-Small_Trans.csv, HI-Small_Patterns.txt, HI-Small_accounts.csv)
 
 paths:
@@ -26,7 +26,7 @@ fx:
 
 rules:
   enabled: [R1_LARGE, R3_FANIN, R4_FANOUT, R5_PASSTHRU]   # v1 set (ARCHITECTURE §4)
-  # Calibrated 2026-12-01 on Sep 1-6 from alert VOLUMES only (labels blanked); see docs/PROGRESS.md.
+  # Calibrated 2026-12-01 on Sep 1-6 from alert VOLUMES only (labels blanked).
   # HI-Small amounts are large (q90 of an account-day's max txn ~289k USD), so 100k fired on 15% of account-days.
   large_usd: 20000000      # R1  ~0.72% of calibration account-days
   fanin_min: 8             # R3  distinct senders/day, ~0.12% (unchanged)
@@ -41,7 +41,7 @@ rules:
   high_risk_formats: ["Bitcoin"]
 
 # Scorecard (ARCHITECTURE §5). Set from domain reasoning BEFORE looking at labels.
-# Log any change made after seeing report-day results in docs/PROGRESS.md and the README.
+# Log any change made after seeing report-day results in the README.
 scorecard:
   version: v1.1   # v1.1 (2026-12-02): cross-currency/high-risk signal excludes self-transfers (as F4)
   rule_points: {R5_PASSTHRU: 4, R3_FANIN: 3, R4_FANOUT: 3, R1_LARGE: 2}
@@ -71,7 +71,7 @@ demo:
     high_score_false: 2022-09-09|70_100428930
     low_score_false: 2022-09-09|1124_800C9C7D0
 
-# v2 step 1 (docs/V2_PLAN.md §2): GMM peer groups. Fitted on CALIBRATION days, no labels.
+# v2 step 1: GMM peer groups. Fitted on CALIBRATION days, no labels.
 # Peer-point thresholds fixed here BEFORE any label is read (committed before the first evaluation).
 peers:
   sample_size: 100000        # accounts sampled for the fit
