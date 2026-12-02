@@ -204,3 +204,32 @@ def test_query_includes_two_hop_evidence():
     q = build_query(evidence().facts + [f9])
     assert "392 receivers sent on to 627 further accounts" in q and "split and recombined" in q
     assert "round trip" in q and "layer" not in build_query(evidence().facts)
+
+
+def test_revised_multi_hop_requirements():
+    """Definition review (2026-12-02): stack needs >= 3 receivers forwarding >= 50%; bipartite needs evidence
+    no tool provides (receivers' other senders), so it is never claimable."""
+    kb = {t.id: t for t in load_kb()}
+    def facts(fwd50, fwd=10, hop2=20, conv=0, ret=0, receivers=10):
+        return evidence(n_receivers=receivers).facts + [Fact(id="F9", text="", query_name="q", params=[], values={
+            "n_forwarding": fwd, "n_forwarding_50": fwd50, "n_second_hop": hop2, "n_converging": conv, "n_return": ret})]
+    two = {"two_hop_flow"}
+    assert check_requirements(kb["T07"], facts(fwd50=3), two) == []
+    assert any("n_forwarding_50 >= 3, but it is 2" in p for p in check_requirements(kb["T07"], facts(fwd50=2), two))
+    assert any("n_forwarding_50 >= 2" in p for p in check_requirements(kb["T04"], facts(fwd50=1, conv=5), two))
+    assert check_requirements(kb["T04"], facts(fwd50=2, conv=1), two) == []
+    assert any("receivers_other_senders" in p for p in check_requirements(kb["T06"], facts(fwd50=9), two))
+    assert check_requirements(kb["T08"], facts(fwd50=1, receivers=2), two) == []
+    assert check_requirements(kb["T05"], facts(fwd50=0, ret=1), two) == []  # cycle: reviewed, unchanged
+
+
+def test_claimability_aggregate():
+    from eval.typology_claimability_eval import aggregate
+
+    rows = [{"two_hop": {"claimable": ["T07", "T02"], "top1": "T02", "top3": ["T02"], "ceiling": True,
+                         "top1_correct": False, "top3_hit": False}},
+            {"two_hop": {"claimable": [], "top1": "unclear", "top3": [], "ceiling": False,
+                         "top1_correct": False, "top3_hit": False}}]  # fmt: skip
+    a = aggregate(rows, "two_hop")
+    assert a["n"] == 2 and a["ceiling"] == 0.5 and a["top1"] == 0.0 and a["unclear"] == 0.5
+    assert a["claimable_counts"] == {"T07": 1, "T02": 1}
