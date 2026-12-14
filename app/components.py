@@ -50,7 +50,7 @@ _CSS = f"""<style>
           font-family: "Source Code Pro", monospace; white-space: nowrap;}}
 .sa-chip-t {{background: #EFE8F7; color: #4A2A7A;}}
 .sa-code {{color: #8A8A8A; font-size: 0.8em; font-family: "Source Code Pro", monospace;}}
-.sa-muted {{color: #6B6B6B; font-size: 0.9em;}}
+.sa-muted {{color: #6B6B6B; font-size: 1rem;}}
 .sa-h {{color: {NAVY}; font-weight: 700; font-size: 1.15rem; margin: 0 0 0.25rem 0; line-height: 1.3;}}
 .sa-label {{color: #6B6B6B; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
            margin: 0 0 0.35rem 0;}}
@@ -72,7 +72,18 @@ _CSS = f"""<style>
 .sa-bad {{color: #B03020; font-weight: 600;}}
 .sa-title {{font-size: 1.7rem; font-weight: 700; color: {NAVY}; line-height: 1.25;}}
 .sa-title .sa-brand {{color: #C0392B;}}
-.sa-req {{font-size: 0.95rem; margin: 0.1rem 0;}}
+.sa-req {{font-size: 1rem; margin: 0.1rem 0;}}
+.sa-sub {{margin-top: 0.7rem;}}
+.sa-top {{display: flex; justify-content: space-between; align-items: center; gap: 1rem;}}
+.sa-you {{font-size: 1.05rem; color: {NAVY}; background: #F3EEE6; border: 1px solid #E2D9CB; border-radius: 999px;
+         padding: 4px 14px; white-space: nowrap;}}
+/* cards in one row share a height */
+[class*="st-key-eqrow"] [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{height: 100%;}}
+[class*="st-key-eqrow"] [data-testid="stLayoutWrapper"]:has(> [class*="st-key-eq_"]),
+[class*="st-key-eqrow"] [data-testid="stLayoutWrapper"]:has(> [data-testid="stHorizontalBlock"]) {{flex: 1 1 auto;}}
+[class*="st-key-eqrow"] [data-testid="stLayoutWrapper"] > [data-testid="stHorizontalBlock"] {{flex: 1 1 auto;}}
+[class*="st-key-eq_"] {{height: 100%;}}
+.st-key-eq_risk .stMarkdown {{padding-bottom: 0.5rem;}}
 </style>"""
 
 _PRESENT_CSS = """<style>
@@ -95,8 +106,9 @@ def header(ev: Any, demo_label: str | None, decision: str | None) -> None:
     if demo_label:
         pills += f'<span class="sa-pill sa-pill-demo">{html.escape(demo_label.split(" · ")[0])}</span>'
     st.markdown(
-        f'<div class="sa-title"><span class="sa-brand">SentinelAML</span> · Alert for account '
+        '<div class="sa-top"><div class="sa-title"><span class="sa-brand">SentinelAML</span> · Alert for account '
         f'{html.escape(a["account_id"])} · {day_label(a["day"])} {pills}</div>'
+        '<div class="sa-you">AI suggests, <b>you decide</b></div></div>'
         f'<div class="sa-code">alert id {html.escape(a["alert_id"])} · scorecard {html.escape(a["scorecard_version"])}'
         "</div>",
         unsafe_allow_html=True,
@@ -107,9 +119,10 @@ def header(ev: Any, demo_label: str | None, decision: str | None) -> None:
 def risk_card(score: float, rank_risk: int, rank_amount: int, n: int) -> None:
     key, band = risk_band(score)
     by_risk, by_amount, note = rank_lines(rank_risk, rank_amount, n)
-    with st.container(border=True, key="risk_card"):
+    st.markdown('<div class="sa-label">How risky</div>', unsafe_allow_html=True)
+    with st.container(border=True, key="eq_risk"):
         st.markdown(
-            f'<div class="sa-label">Risk</div><div class="sa-score">{score:g}<small> / 100</small></div>'
+            f'<div class="sa-score">{score:g}<small> / 100</small></div>'
             f'<span class="sa-band sa-band-{key}">{band}</span>'
             f'<div class="sa-body" style="margin-top:0.9rem"><b>{by_risk}</b><br>{by_amount}</div>'
             + (f'<div class="sa-muted" style="margin-top:0.3rem">{html.escape(note)}</div>' if note else ""),
@@ -122,8 +135,8 @@ def reason_cards_row(ev: Any) -> None:
     cards, also = reason_cards(a["rules_fired"], a["reasons"], ev.facts)
     st.markdown('<div class="sa-label">Why it was flagged</div>', unsafe_allow_html=True)
     cols = st.columns(max(len(cards), 1))
-    for c, card in zip(cols, cards, strict=False):
-        with c.container(border=True):
+    for i, (c, card) in enumerate(zip(cols, cards, strict=False)):
+        with c.container(border=True, key=f"eq_reason_{i}"):
             foot = " ".join(chip(i) for i in card["fact_ids"])
             if card["rule"]:
                 foot += f' <span class="sa-code">{card["rule"]}</span>'
@@ -148,11 +161,12 @@ def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_la
     """One explanation-first screen: header, risk + why, second opinions, narrative, evidence, decision."""
     a = ev.alert
     header(ev, demo_label, decision)
-    c_risk, c_why = st.columns([1, 2.6], gap="medium")
-    with c_risk:
-        risk_card(float(a["score"]), rank_risk, rank_amount, n)
-    with c_why:
-        reason_cards_row(ev)
+    with st.container(key="eqrow_top"):
+        c_risk, c_why = st.columns([1, 2.6], gap="medium")
+        with c_risk:
+            risk_card(float(a["score"]), rank_risk, rank_amount, n)
+        with c_why:
+            reason_cards_row(ev)
     rec = second_opinions(a["alert_id"], mode)
 
     if rec and (rec["state"].get("draft") or {}).get("narrative"):  # the agent's recorded, re-checked draft
@@ -200,7 +214,7 @@ def peer_card(alert_id: str) -> None:
         body += f'<div class="sa-muted" style="margin-top:0.3rem">Peer group: “{html.escape(name)}”</div>'
     body += (f'<div style="margin-top:0.5rem">{chip("F7")} <span class="sa-code">{code or ""} · '
              "misalignment percentile · GMM peer model</span></div>")  # fmt: skip
-    _card("Peer comparison", body, key="peer_card")
+    _card("Peer comparison", body, key="eq_peer")
 
 
 def pattern_card(rec: dict[str, Any]) -> None:
@@ -231,7 +245,7 @@ def pattern_card(rec: dict[str, Any]) -> None:
         c, w = pattern_status(h, chosen)
         body += f'<div class="sa-req">{html.escape(h["name"])}: <span class="{c}">{w}</span></div>'
     body += f'<div style="margin-top:0.4rem">{chip(top["id"])} <span class="sa-code">typology library</span></div>'
-    _card("Pattern check", body, key="pattern_card")
+    _card("Pattern check", body, key="eq_pattern")
 
 
 @st.cache_data(show_spinner=False)
@@ -256,12 +270,12 @@ def agent_card(rec: dict[str, Any]) -> None:
             f'<div class="sa-body" style="margin-top:0.3rem">{n_tools} evidence lookups · {n_llm} AI calls</div>'
             f'<div style="margin-top:0.5rem"><span class="sa-code">recorded run · {html.escape(rec["recorded_at"])} · '
             f'{html.escape(rec["model"])}</span></div>')  # fmt: skip
-    _card("Follow-up agent", body, key="agent_card")
+    _card("Follow-up agent", body, key="eq_agent")
 
 
 def agent_fallback_card(alert_id: str, mode: str) -> None:
     """No recorded run for this alert: offer the live agent, never start it on page load."""
-    with st.container(border=True, key="agent_card"):
+    with st.container(border=True, key="eq_agent"):
         st.markdown('<div class="sa-label">Follow-up agent</div><div class="sa-h">Not run for this alert</div>',
                     unsafe_allow_html=True)  # fmt: skip
         if mode != "v2":
@@ -279,20 +293,21 @@ def second_opinions(alert_id: str, mode: str) -> dict[str, Any] | None:
     """Peer card always; pattern + agent cards from the recorded run, or the fallback card. Returns the recording."""
     rec = recordings().get(alert_id)
     st.markdown('<div class="sa-label" style="margin-top:0.6rem">Second opinions (v2)</div>', unsafe_allow_html=True)
-    if rec:
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            peer_card(alert_id)
-        with c2:
-            pattern_card(rec)
-        with c3:
-            agent_card(rec)
-    else:
-        c1, c2 = st.columns(2)
-        with c1:
-            peer_card(alert_id)
-        with c2:
-            agent_fallback_card(alert_id, mode)
+    with st.container(key="eqrow_ops"):
+        if rec:
+            c1, c2, c3 = st.columns(3)
+            with c1:
+                peer_card(alert_id)
+            with c2:
+                pattern_card(rec)
+            with c3:
+                agent_card(rec)
+        else:
+            c1, c2 = st.columns(2)
+            with c1:
+                peer_card(alert_id)
+            with c2:
+                agent_fallback_card(alert_id, mode)
     return rec
 
 
@@ -336,12 +351,12 @@ def narrative_block(n: dict[str, Any] | None, *, status: str, model: str, source
                 flags.append(citations_html(rf["text"]) + "".join(" " + chip(i) for i in extra))
             c1, c2 = st.columns([1.25, 1], gap="large")
             with c1:
-                st.markdown('<div class="sa-h">Red flags</div>' + _ul(flags), unsafe_allow_html=True)
+                st.markdown('<div class="sa-h sa-sub">Red flags</div>' + _ul(flags), unsafe_allow_html=True)
             with c2:
                 st.markdown(
-                    '<div class="sa-h">Missing information</div>'
+                    '<div class="sa-h sa-sub">Missing information</div>'
                     + _ul([citations_html(t) for t in n.get("missing_information", [])])
-                    + '<div class="sa-h">Suggested next steps</div>'
+                    + '<div class="sa-h sa-sub">Suggested next steps</div>'
                     + _ul([citations_html(t) for t in n.get("next_steps", [])]),
                     unsafe_allow_html=True,
                 )  # fmt: skip
