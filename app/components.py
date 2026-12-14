@@ -11,7 +11,20 @@ from typing import Any
 
 import streamlit as st
 
-from app.labels import chip, day_label, rank_lines, reason_cards, risk_band
+from app.agent_tab import get_kb, peer_fact, recordings, revalidate
+from app.labels import (
+    AGENT_STATUS,
+    chip,
+    day_label,
+    pattern_status,
+    peer_group,
+    peer_wording,
+    rank_lines,
+    reason_cards,
+    risk_band,
+)
+from src.evidence import Fact
+from src.ui_support import requirement_rows
 
 NAVY = "#0F2F5D"
 
@@ -124,10 +137,132 @@ def reason_cards_row(ev: Any) -> None:
 
 # ---------- the unified screen ----------
 def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_label: str | None,
-                   decision: str | None) -> None:  # fmt: skip
+                   decision: str | None, mode: str) -> None:  # fmt: skip
     header(ev, demo_label, decision)
     c_risk, c_why = st.columns([1, 2.6], gap="medium")
     with c_risk:
         risk_card(float(ev.alert["score"]), rank_risk, rank_amount, n)
     with c_why:
         reason_cards_row(ev)
+    second_opinions(ev.alert["alert_id"], mode)
+
+
+# ---------- row 3: second opinions (v2) ----------
+def _card(title: str, body_html: str, key: str | None = None) -> None:
+    with st.container(border=True, key=key):
+        st.markdown(f'<div class="sa-label">{html.escape(title)}</div>{body_html}', unsafe_allow_html=True)
+
+
+def peer_card(alert_id: str) -> None:
+    """Peer comparison from fact F7 (unsupervised peer groups, no LLM). Honest wording, percentile always shown."""
+    try:
+        p = peer_fact(alert_id)
+    except Exception:  # noqa: BLE001  (an evidence DB built without the peers table)
+        p = None
+    if p is None:
+        _card("Peer comparison", '<div class="sa-h">Not available</div>'
+              '<div class="sa-muted">The evidence database has no peer groups (run python -m src.peers).</div>')  # fmt: skip
+        return
+    pct = p["values"].get("misalignment_pct")
+    code, name = peer_group(p["text"])
+    body = f'<div class="sa-h">{peer_wording(pct)}</div>'
+    if pct is not None:
+        body += f'<div class="sa-body">More unusual than {pct:g}% of similar accounts</div>'
+    if name:
+        body += f'<div class="sa-muted" style="margin-top:0.3rem">Peer group: “{html.escape(name)}”</div>'
+    body += (f'<div style="margin-top:0.5rem">{chip("F7")} <span class="sa-code">{code or ""} · '
+             "misalignment percentile · GMM peer model</span></div>")  # fmt: skip
+    _card("Peer comparison", body, key="peer_card")
+
+
+def pattern_card(rec: dict[str, Any]) -> None:
+    """Typologies retrieved for the recorded run; the claimed one with its evidence checks (code, not the LLM)."""
+    state, kb = rec["state"], get_kb()
+    hits = state.get("typology_hits") or []
+    chosen = ((state.get("draft") or {}).get("narrative") or {}).get("typology_id") or \
+        (state.get("typology_choice") or {}).get("typology_id")  # fmt: skip
+    facts = [Fact(**f) for f in {f["id"]: f for f in state.get("facts", [])}.values()]
+    avail = {"two_hop_flow"} if any(f.id == "F9" for f in facts) else set()
+    top = next((h for h in hits if h["id"] == chosen), hits[0] if hits else None)
+    if top is None:
+        _card("Pattern check", '<div class="sa-h">No pattern retrieved</div>')
+        return
+    cls, word = pattern_status(top, chosen)
+    body = f'<div class="sa-h">{html.escape(top["name"])}: <span class="{cls}">{word}</span></div>'
+    t = kb.get(top["id"])
+    if t is not None:
+        for r in requirement_rows(t, facts, avail):
+            fid = r["requirement"].split(".")[0] if r["requirement"].startswith("F") else None
+            mark = "✅" if r["ok"] else "❌"
+            label = chip(fid) if fid else '<span class="sa-muted">two-hop flow</span>'
+            body += (f'<div class="sa-req">{mark} needs {label} <span class="sa-code">'
+                     f'{html.escape(r["requirement"])} · is {html.escape(str(r["value"]))}</span></div>')  # fmt: skip
+    for h in hits:
+        if h is top:
+            continue
+        c, w = pattern_status(h, chosen)
+        body += f'<div class="sa-req">{html.escape(h["name"])}: <span class="{c}">{w}</span></div>'
+    body += f'<div style="margin-top:0.4rem">{chip(top["id"])} <span class="sa-code">typology library</span></div>'
+    _card("Pattern check", body, key="pattern_card")
+
+
+@st.cache_data(show_spinner=False)
+def recheck(alert_id: str) -> list[str] | None:
+    """Code validator re-run on the recorded narrative (no LLM); cached per alert, the recording is static."""
+    return revalidate(recordings()[alert_id]["state"], get_kb())
+
+
+def agent_card(rec: dict[str, Any]) -> None:
+    """The follow-up agent's recorded run: validator status, re-checked now by code, and its tool/LLM counts."""
+    state = rec["state"]
+    cls, word = AGENT_STATUS.get(state.get("status"), ("sa-muted", str(state.get("status"))))
+    errs = recheck(rec["alert_id"])
+    if errs is None:
+        check = '<div class="sa-muted">No narrative to re-check</div>'
+    elif errs:
+        check = f'<div class="sa-bad">Re-check now: {len(errs)} problem(s) found</div>'
+    else:
+        check = '<div class="sa-body">0 unsupported numbers or citations (re-checked now)</div>'
+    n_tools, n_llm = len(state.get("tool_log", [])), len(state.get("llm_log", []))
+    body = (f'<div class="sa-h"><span class="{cls}">{word}</span></div>{check}'
+            f'<div class="sa-body" style="margin-top:0.3rem">{n_tools} evidence lookups · {n_llm} AI calls</div>'
+            f'<div style="margin-top:0.5rem"><span class="sa-code">recorded run · {html.escape(rec["recorded_at"])} · '
+            f'{html.escape(rec["model"])}</span></div>')  # fmt: skip
+    _card("Follow-up agent", body, key="agent_card")
+
+
+def agent_fallback_card(alert_id: str, mode: str) -> None:
+    """No recorded run for this alert: offer the live agent, never start it on page load."""
+    with st.container(border=True, key="agent_card"):
+        st.markdown('<div class="sa-label">Follow-up agent</div><div class="sa-h">Not run for this alert</div>',
+                    unsafe_allow_html=True)  # fmt: skip
+        if mode != "v2":
+            st.markdown('<div class="sa-muted">The agent is a v2 feature: set <code>mode: v2</code> in config.yaml '
+                        "and restart.</div>", unsafe_allow_html=True)  # fmt: skip
+            return
+        st.markdown('<div class="sa-body">Gathers more evidence and checks pattern claims. Uses the AI only when '
+                    "you click.</div>", unsafe_allow_html=True)  # fmt: skip
+        if st.button("Run investigation", key=f"open_agent_{alert_id}", icon=":material/travel_explore:"):
+            st.session_state["open_agent"] = alert_id  # opens the original agent tab below
+            st.rerun()
+
+
+def second_opinions(alert_id: str, mode: str) -> dict[str, Any] | None:
+    """Peer card always; pattern + agent cards from the recorded run, or the fallback card. Returns the recording."""
+    rec = recordings().get(alert_id)
+    st.markdown('<div class="sa-label" style="margin-top:0.6rem">Second opinions (v2)</div>', unsafe_allow_html=True)
+    if rec:
+        c1, c2, c3 = st.columns(3)
+        with c1:
+            peer_card(alert_id)
+        with c2:
+            pattern_card(rec)
+        with c3:
+            agent_card(rec)
+    else:
+        c1, c2 = st.columns(2)
+        with c1:
+            peer_card(alert_id)
+        with c2:
+            agent_fallback_card(alert_id, mode)
+    return rec

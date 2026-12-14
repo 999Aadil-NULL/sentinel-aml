@@ -196,7 +196,7 @@ with right:
     decisions = [e for e in audit().events(alert_id) if e["event"] == "decision"]
     last_decision = json.loads(decisions[-1]["payload_json"]).get("decision") if decisions else None
     render_unified(ev, rank_risk=ranks["Scorecard"], rank_amount=ranks["Largest amount"], n=q.height,
-                   demo_label=DEMO_BY_ID.get(alert_id), decision=last_decision)  # fmt: skip
+                   demo_label=DEMO_BY_ID.get(alert_id), decision=last_decision, mode=CFG.get("mode", "v1"))  # fmt: skip
 
     # the original v1 / v2 tabs, unchanged, so the live demo can still go deep (UI plan §6)
     open_agent = st.session_state.get("open_agent") == alert_id

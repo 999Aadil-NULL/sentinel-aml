@@ -168,7 +168,7 @@ def pattern_status(hit: dict[str, Any], chosen: str | None) -> tuple[str, str]:
         return "sa-ok", "supported ✅"
     if hit.get("may_claim"):
         return "sa-muted", "possible, not chosen"
-    return "sa-bad", "not claimed: evidence missing ❌"
+    return "sa-muted", "not claimed: evidence missing ❌"
 
 
 # ---------- text ----------
