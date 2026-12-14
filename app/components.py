@@ -13,6 +13,7 @@ from typing import Any
 import streamlit as st
 
 from app.agent_tab import get_kb, peer_fact, recordings, revalidate
+from app.data import audit_events
 from app.labels import (
     AGENT_STATUS,
     STATUS_TEXT,
@@ -380,7 +381,7 @@ def evidence_drawer(ev: Any, alert_id: str) -> None:
             else:
                 st.info("No counterparty flows (self-transfers only).")
     with c2, st.expander("Audit trail", icon=":material/history:"):
-        evs = AuditLog().events(alert_id)
+        evs = audit_events(alert_id)
         if evs:
             st.markdown("\n".join(f"- `{str(e['ts'])[:16]}` **{e['actor']}** · {e['event']}" for e in evs[-12:]))
         else:

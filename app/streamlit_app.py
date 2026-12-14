@@ -21,6 +21,7 @@ import streamlit as st  # noqa: E402
 
 from app.agent_tab import render_agent_tab, session_guard  # noqa: E402
 from app.components import inject_css, render_unified  # noqa: E402
+from app.data import audit_events  # noqa: E402
 from src.audit import AuditLog  # noqa: E402
 from src.common import load_config  # noqa: E402
 from src.db import connect_ro, default_db_path  # noqa: E402
@@ -224,7 +225,7 @@ if DEMO_BY_ID:
 with right:
     ev = Evidence(**get_evidence(alert_id))
     ranks = {o: get_queue(day, o).filter(pl.col("alert_id") == alert_id)["rank"][0] for o in ORDERS}
-    decisions = [e for e in audit().events(alert_id) if e["event"] == "decision"]
+    decisions = [e for e in audit_events(alert_id) if e["event"] == "decision"]
     last_decision = json.loads(decisions[-1]["payload_json"]).get("decision") if decisions else None
     render_unified(ev, rank_risk=ranks["Scorecard"], rank_amount=ranks["Largest amount"], n=q.height,
                    demo_label=DEMO_BY_ID.get(alert_id), decision=last_decision, mode=CFG.get("mode", "v1"),
@@ -347,7 +348,7 @@ with right:
                         st.success(f"Recorded: {choice}. Logged to the audit trail.")
 
             with st.expander("Audit trail for this alert"):
-                evs = audit().events(alert_id)
+                evs = audit_events(alert_id)
                 if evs:
                     st.dataframe(
                         pl.DataFrame([{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"],
