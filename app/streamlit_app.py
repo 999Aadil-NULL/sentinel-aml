@@ -88,6 +88,37 @@ def audit() -> AuditLog:
     return AuditLog()
 
 
+def v1_narrative(ev: Evidence, model: str, *, draft: bool = False, regen: bool = False) -> tuple[dict | None, bool]:
+    """The v1 narrative for an alert: cached (incl. the committed demo narratives) or drafted now. The LLM is called
+    only when asked (draft with no cached result, or regenerate). Returns (result or None, cached?)."""
+    a = ev.alert
+    ph = prompt_hash()
+    key = cache_key(a["alert_id"], ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
+    cache = seed_cache_from_demo(load_cache())
+    res, cached = cache.get(key), True
+    if (draft and res is None) or regen:
+        from src.llm import GeminiLLM
+
+        with st.spinner(f"Drafting with {model}…"):
+            try:
+                llm = GeminiLLM(model=model, guard=session_guard())  # 429 -> no more calls this session
+            except RuntimeError as e:
+                llm = None
+                res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
+                       "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
+            if llm is not None:
+                res = draft_narrative(ev, llm)
+        cached = False
+        event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
+        audit().append(a["alert_id"], "system", event,
+                       {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
+                       a["scorecard_version"], ph)  # fmt: skip
+        if res["status"] != "unavailable":
+            cache[key] = res
+            save_cache(cache)
+    return res, cached
+
+
 # ---------- session state ----------
 days = get_days()
 DEFAULT_DAY = DEMO_DAY if DEMO_DAY in days else days[-1]
@@ -196,7 +227,8 @@ with right:
     decisions = [e for e in audit().events(alert_id) if e["event"] == "decision"]
     last_decision = json.loads(decisions[-1]["payload_json"]).get("decision") if decisions else None
     render_unified(ev, rank_risk=ranks["Scorecard"], rank_amount=ranks["Largest amount"], n=q.height,
-                   demo_label=DEMO_BY_ID.get(alert_id), decision=last_decision, mode=CFG.get("mode", "v1"))  # fmt: skip
+                   demo_label=DEMO_BY_ID.get(alert_id), decision=last_decision, mode=CFG.get("mode", "v1"),
+                   model=model, v1_narrative=v1_narrative)  # fmt: skip
 
     # the original v1 / v2 tabs, unchanged, so the live demo can still go deep (UI plan §6)
     open_agent = st.session_state.get("open_agent") == alert_id
@@ -251,36 +283,12 @@ with right:
             with st.container(border=True, key="narrative_card"):
                 st.markdown("### Draft narrative")
                 st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
-                ph = prompt_hash()
-                key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
-                cache = seed_cache_from_demo(load_cache())
                 b1, b2 = st.columns([1, 1])
                 draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True,
                                           icon=":material/edit_note:")  # fmt: skip
                 regen_clicked = b2.button("Regenerate (ignore cache)", use_container_width=True,
                                           icon=":material/refresh:")  # fmt: skip
-
-                res, cached = cache.get(key), True
-                if (draft_clicked and res is None) or regen_clicked:
-                    from src.llm import GeminiLLM
-
-                    with st.spinner(f"Drafting with {model}…"):
-                        try:
-                            llm = GeminiLLM(model=model, guard=session_guard())  # 429 -> no more calls this session
-                        except RuntimeError as e:
-                            llm = None
-                            res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
-                                   "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
-                        if llm is not None:
-                            res = draft_narrative(ev, llm)
-                    cached = False
-                    event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
-                    audit().append(alert_id, "system", event,
-                                   {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
-                                   a["scorecard_version"], ph)  # fmt: skip
-                    if res["status"] != "unavailable":
-                        cache[key] = res
-                        save_cache(cache)
+                res, cached = v1_narrative(ev, model, draft=draft_clicked, regen=regen_clicked)
 
                 if res is None:
                     st.info("No draft yet. Click **Draft narrative**. Facts above are always available.")

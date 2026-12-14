@@ -7,6 +7,7 @@ the existing read-only helpers. Nothing here calls the LLM on page load.
 from __future__ import annotations
 
 import html
+from collections.abc import Callable
 from typing import Any
 
 import streamlit as st
@@ -14,7 +15,10 @@ import streamlit as st
 from app.agent_tab import get_kb, peer_fact, recordings, revalidate
 from app.labels import (
     AGENT_STATUS,
+    STATUS_TEXT,
     chip,
+    citations_html,
+    cited,
     day_label,
     pattern_status,
     peer_group,
@@ -23,8 +27,9 @@ from app.labels import (
     reason_cards,
     risk_band,
 )
+from src.audit import AuditLog
 from src.evidence import Fact
-from src.ui_support import requirement_rows
+from src.ui_support import facts_markdown, flow_figure, requirement_rows
 
 NAVY = "#0F2F5D"
 
@@ -61,6 +66,7 @@ _CSS = f"""<style>
 .sa-pill-review {{background: #FBE3C8; color: #7A4A0A;}}
 .sa-pill-done {{background: #D9EFDF; color: #1D5E33;}}
 .sa-pill-demo {{background: #E8EEF7; color: {NAVY};}}
+.sa-pill-risk {{background: #F6D5D1; color: #8E2A20;}}
 .sa-ok {{color: #1E7B3C; font-weight: 600;}}
 .sa-warn {{color: #A8650B; font-weight: 600;}}
 .sa-bad {{color: #B03020; font-weight: 600;}}
@@ -137,14 +143,36 @@ def reason_cards_row(ev: Any) -> None:
 
 # ---------- the unified screen ----------
 def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_label: str | None,
-                   decision: str | None, mode: str) -> None:  # fmt: skip
+                   decision: str | None, mode: str, model: str,
+                   v1_narrative: Callable[..., tuple[dict | None, bool]]) -> None:  # fmt: skip
+    """One explanation-first screen: header, risk + why, second opinions, narrative, evidence, decision."""
+    a = ev.alert
     header(ev, demo_label, decision)
     c_risk, c_why = st.columns([1, 2.6], gap="medium")
     with c_risk:
-        risk_card(float(ev.alert["score"]), rank_risk, rank_amount, n)
+        risk_card(float(a["score"]), rank_risk, rank_amount, n)
     with c_why:
         reason_cards_row(ev)
-    second_opinions(ev.alert["alert_id"], mode)
+    rec = second_opinions(a["alert_id"], mode)
+
+    if rec and (rec["state"].get("draft") or {}).get("narrative"):  # the agent's recorded, re-checked draft
+        state = rec["state"]
+        nar = state["draft"]["narrative"]
+        t = get_kb().get(nar.get("typology_id"))
+        typ = (f'{html.escape(t.name)} {chip(t.id)}' if t else html.escape(str(nar.get("typology_id"))))
+        errs = recheck(a["alert_id"]) or []
+        narrative_block(nar, status=state.get("status", "passed") if not errs else "blocked", model=rec["model"],
+                        source="recorded run", typology=typ, errors=errs)  # fmt: skip
+    else:  # v1 drafter: cached result, or a button (the LLM runs only on click)
+        res, cached = v1_narrative(ev, model)
+        nar = (res or {}).get("narrative")
+        typ = html.escape(nar["possible_typology"]) + ' <span class="sa-muted">(hypothesis)</span>' if nar else None
+        narrative_block(nar, status=(res or {}).get("status", "unavailable") if res else "none",
+                        model=(res or {}).get("model", model), source="cached" if cached else "drafted now",
+                        typology=typ, errors=(res or {}).get("first_try_errors") or (res or {}).get("errors") or [],
+                        on_draft=None if res else (lambda: v1_narrative(ev, model, draft=True)))  # fmt: skip
+    evidence_drawer(ev, a["alert_id"])
+    decision_bar(a["alert_id"], a["scorecard_version"])
 
 
 # ---------- row 3: second opinions (v2) ----------
@@ -266,3 +294,110 @@ def second_opinions(alert_id: str, mode: str) -> dict[str, Any] | None:
         with c2:
             agent_fallback_card(alert_id, mode)
     return rec
+
+
+# ---------- row 4: narrative ----------
+_PILL = {"green": "sa-pill-done", "orange": "sa-pill-review", "red": "sa-pill-risk", "gray": "sa-pill-demo"}
+
+
+def _ul(items: list[str]) -> str:
+    return "<ul style='margin:0.2rem 0 0.4rem 1.1rem;padding:0'>" + "".join(
+        f"<li class='sa-body'>{x}</li>" for x in items) + "</ul>"  # fmt: skip
+
+
+def narrative_block(n: dict[str, Any] | None, *, status: str, model: str, source: str, typology: str | None,
+                    errors: list[str], on_draft: Callable[[], None] | None = None) -> None:  # fmt: skip
+    """The draft narrative with fact/typology chips and the validator status (STATUS_TEXT)."""
+    color, text = STATUS_TEXT.get(status, ("gray", status))
+    with st.container(border=True, key="narrative_block"):
+        st.markdown(
+            '<div class="sa-label" style="display:inline">Draft narrative</div>'
+            f'<span class="sa-pill {_PILL[color]}">{"✅ " if color == "green" else ""}{html.escape(text)}</span>'
+            f'<span class="sa-pill sa-pill-demo">model: {html.escape(model)}</span>'
+            f'<span class="sa-pill sa-pill-demo">{html.escape(source)}</span>',
+            unsafe_allow_html=True,
+        )
+        if not n:
+            st.markdown('<div class="sa-body" style="margin-top:0.5rem">No draft yet. The evidence below is always '
+                        "available.</div>", unsafe_allow_html=True)  # fmt: skip
+            if on_draft is not None and st.button("Draft narrative", key="unified_draft", type="primary",
+                                                  icon=":material/edit_note:"):  # fmt: skip
+                on_draft()
+                st.rerun()
+        else:
+            if typology:
+                st.markdown(f'<div class="sa-body" style="margin-top:0.5rem"><b>Pattern named:</b> {typology}</div>',
+                            unsafe_allow_html=True)  # fmt: skip
+            st.markdown(f'<div class="sa-body" style="margin-top:0.4rem">{citations_html(n["summary"])}</div>',
+                        unsafe_allow_html=True)  # fmt: skip
+            flags = []
+            for rf in n.get("red_flags", []):
+                extra = [i for i in dict.fromkeys(rf.get("fact_ids") or []) if i not in cited(rf["text"])]
+                flags.append(citations_html(rf["text"]) + "".join(" " + chip(i) for i in extra))
+            c1, c2 = st.columns([1.25, 1], gap="large")
+            with c1:
+                st.markdown('<div class="sa-h">Red flags</div>' + _ul(flags), unsafe_allow_html=True)
+            with c2:
+                st.markdown(
+                    '<div class="sa-h">Missing information</div>'
+                    + _ul([citations_html(t) for t in n.get("missing_information", [])])
+                    + '<div class="sa-h">Suggested next steps</div>'
+                    + _ul([citations_html(t) for t in n.get("next_steps", [])]),
+                    unsafe_allow_html=True,
+                )  # fmt: skip
+        if errors:
+            with st.expander(f"Validator findings ({len(errors)})"):
+                st.markdown("\n".join(f"- {e}" for e in errors))
+
+
+# ---------- row 5: evidence + audit ----------
+def evidence_drawer(ev: Any, alert_id: str) -> None:
+    c1, c2 = st.columns([2.2, 1], gap="medium")
+    with c1, st.expander(f"Evidence ({len(ev.facts)} facts) and money flow", icon=":material/fact_check:"):
+        f1, f2 = st.columns([1.3, 1])
+        with f1:
+            st.caption("Fixed, read-only queries. The narrative may only cite these.")
+            st.markdown(facts_markdown(ev.facts))
+        with f2:
+            if ev.edges:
+                st.pyplot(flow_figure(ev.edges, ev.alert["account_id"]), use_container_width=True)
+                st.caption(f"{len(ev.edges)} largest counterparty flows, yesterday + today. Blue in, orange out.")
+            else:
+                st.info("No counterparty flows (self-transfers only).")
+    with c2, st.expander("Audit trail", icon=":material/history:"):
+        evs = AuditLog().events(alert_id)
+        if evs:
+            st.markdown("\n".join(f"- `{str(e['ts'])[:16]}` **{e['actor']}** · {e['event']}" for e in evs[-12:]))
+        else:
+            st.caption("No events yet.")
+
+
+# ---------- row 6: decision ----------
+DECISIONS = {"Escalate": ("escalate", ":material/priority_high:"), "Close": ("close", ":material/task_alt:"),
+             "Need more info": ("need_info", ":material/help:")}  # fmt: skip
+
+
+def decision_bar(alert_id: str, scorecard_version: str) -> None:
+    """Same behaviour as the v1 decision form: a note is required and every decision goes to the audit log."""
+    flash = st.session_state.pop(f"unified_flash::{alert_id}", None)
+    with st.container(border=True, key="decision_bar"):
+        with st.form(f"unified_decision_{alert_id}", clear_on_submit=True, border=False):
+            c0, c1, *cb = st.columns([1.5, 3, 1, 1, 1.2], vertical_alignment="bottom")
+            c0.markdown('<div class="sa-h">AI suggests, you decide.</div>'
+                        '<div class="sa-muted">Every decision is logged.</div>', unsafe_allow_html=True)  # fmt: skip
+            note = c1.text_input("Note (required)", placeholder="Why? What did you check?")
+            choice = None
+            for c, (label, (val, icon)) in zip(cb, DECISIONS.items(), strict=True):
+                if c.form_submit_button(label, use_container_width=True, icon=icon,
+                                        type="primary" if val == "escalate" else "secondary"):  # fmt: skip
+                    choice = val
+        if flash:
+            st.success(flash)
+        if choice:
+            if not note.strip():
+                st.error("Please add a note: every decision needs a reason for the audit trail.")
+            else:
+                AuditLog().append(alert_id, "investigator", "decision", {"decision": choice, "note": note.strip()},
+                                  scorecard_version)  # fmt: skip
+                st.session_state[f"unified_flash::{alert_id}"] = f"Recorded: {choice}. Logged to the audit trail."
+                st.rerun()
