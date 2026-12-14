@@ -76,6 +76,13 @@ def test_plural():
     assert plural(1, "distinct counterparty", "distinct counterparties") == "1 distinct counterparty"
 
 
+def _pick_demo(at, label: str):
+    """Click a demo pill in the top bar (round-2 navigation: it opens that alert on the Alert page). Like a real
+    click, clicking the already-selected pill deselects it, which still opens that demo."""
+    pills = next(p for p in at.pills if label in p.options)
+    return pills.set_value(None if pills.value == label else label).run()
+
+
 @pytest.mark.skipif(not (ROOT / "data/evidence.duckdb").exists(), reason="evidence DB not built")
 def test_app_smoke_opens_on_demo_day():
     from streamlit.testing.v1 import AppTest
@@ -85,14 +92,15 @@ def test_app_smoke_opens_on_demo_day():
     from src.common import load_config
 
     demo_day = load_config()["demo"]["day"]
-    assert at.selectbox[0].value == demo_day
-    assert any("Demo 1" in b.label for b in at.button)
-    # clicking a demo alert opens it and shows its cached narrative + model + status
-    next(b for b in at.button if "Demo 1" in b.label).click().run()
+    assert at.selectbox(key="w_day").value == demo_day  # Settings popover: opens on the demo day
+    assert any("Demo 1" in p.options for p in at.pills)
+    # picking a demo alert opens it; the original v1 view (Detailed views) shows its cached narrative
+    _pick_demo(at, "Demo 1")
     assert not at.exception, at.exception
     md = " ".join(m.value for m in at.markdown)
     assert "cached" in md and "model:" in md and "Passed validation" in md
     assert ":blue-background[F" in md  # citations rendered
+    assert "How risky" in md and "Why it was flagged" in md  # the explanation-first screen
 
 
 @pytest.mark.skipif(not (ROOT / "data/evidence.duckdb").exists(), reason="evidence DB not built")
@@ -103,12 +111,21 @@ def test_app_day_picker_switches_and_demo_button_returns_to_demo_day():
 
     demo_day = load_config()["demo"]["day"]
     at = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60).run()
-    assert at.selectbox[0].value == demo_day  # default is the demo day, not the first day (2022-09-01)
-    at.selectbox[0].select("2022-09-01").run()
+    assert at.selectbox(key="w_day").value == demo_day  # default is the demo day, not the first day (2022-09-01)
+    at.selectbox(key="w_day").select("2022-09-01").run()
     assert not at.exception, at.exception
-    assert at.selectbox[0].value == "2022-09-01" and "2022-09-01" in at.subheader[0].value
-    next(b for b in at.button if "Demo 1" in b.label).click().run()
-    assert at.selectbox[0].value == demo_day and demo_day in at.subheader[0].value
+    md = " ".join(m.value for m in at.markdown)
+    assert at.session_state["day"] == "2022-09-01" and "1 Sep 2022" in md  # the queue switched day
+    assert at.session_state["alert_id"] is None  # the old day's alert is no longer selected
+    # a fresh session on that day (AppTest reruns only the page script, so the top bar is rebuilt this way)
+    at = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60)
+    at.session_state["day"] = "2022-09-01"
+    at.run()
+    assert at.selectbox(key="w_day").value == "2022-09-01"
+    _pick_demo(at, "Demo 1")  # a demo pill returns to the demo day and opens the alert
+    assert not at.exception, at.exception
+    assert at.session_state["day"] == demo_day
+    assert "How risky" in " ".join(m.value for m in at.markdown)
 
 
 # ---------- v2: agent tab helpers ----------
@@ -143,9 +160,11 @@ def test_app_has_v1_and_agent_tabs_and_opens_on_demo_1():
     cfg = load_config()
     at = AppTest.from_file(str(ROOT / "app/streamlit_app.py"), default_timeout=60).run()
     assert not at.exception, at.exception
+    at.switch_page("pages/alert.py").run()  # the Alert page opens on Demo 1
+    assert not at.exception, at.exception
     labels = [t.label for t in at.tabs]  # depth-first: nested tabs (Evidence facts, ...) are listed too
-    assert labels[0] == "Investigator (v1)" and "Agent investigation (v2)" in labels
-    assert cfg["demo"]["alerts"]["high_score_true"] in at.subheader[1].value  # opens on Demo 1
+    assert labels[0] == "Investigator (v1)" and "Agent investigation (v2)" in labels  # under Detailed views
+    assert any(cfg["demo"]["alerts"]["high_score_true"] in s.value for s in at.subheader)
     if cfg.get("mode", "v1") == "v1":  # v1 default: the agent tab only explains how to enable it
         assert any("mode: v2" in i.value for i in at.info)
 

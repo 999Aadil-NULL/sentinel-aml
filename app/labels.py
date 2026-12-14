@@ -197,3 +197,123 @@ def day_label(day: str) -> str:
     """'2022-09-09' -> '9 Sep 2022'."""
     d = date.fromisoformat(str(day)[:10])
     return f"{d.day} {d.strftime('%b %Y')}"
+
+
+# ---------- round 2: queue rows ----------
+RULE_SHORT = {  # second line of a queue row: "+ Many receivers"
+    "R1_LARGE": "Very large transfer",
+    "R2_STRUCT": "Just under the limit",
+    "R3_FANIN": "Many senders",
+    "R4_FANOUT": "Many receivers",
+    "R5_PASSTHRU": "Straight out",
+    "R6_XCCY": "Currency conversion",
+    "R7_NEWCP": "New counterparties",
+}
+BANDS = ["Very high", "High", "Medium", "Low"]
+
+
+def band_name(score: float) -> str:
+    """Short band name for filters: Very high / High / Medium / Low (same thresholds as risk_band)."""
+    return {"veryhigh": "Very high", "high": "High", "medium": "Medium", "low": "Low"}[risk_band(score)[0]]
+
+
+def score_dot(score: float) -> str:
+    """Queue score-pill dot: red >= 70, amber 55-69, neutral below."""
+    return "red" if score >= 70 else "amber" if score >= 55 else "neutral"
+
+
+def queue_row_text(rules_fired: list[str], top_reason: str) -> tuple[str, str]:
+    """(bold title, muted line) for a queue row: the top reason's rule in plain words, the other rules below.
+    Never a rule code: an unknown rule shows as 'Other rule'."""
+    rule = rule_for_reason(top_reason or "")
+    if rule and rule in rules_fired:
+        title, others = RULE_LABELS[rule], [r for r in rules_fired if r != rule]
+    else:
+        title, others = plain_reason(top_reason or "Rule fired"), list(rules_fired)
+    return title, " · ".join(f"+ {RULE_SHORT.get(r, 'Other rule')}" for r in others)
+
+
+def fmt_usd(v: float) -> str:
+    """2308421 -> '$2.31M', 1_000_000 -> '$1M', 10446 -> '$10.4K', 950 -> '$950'."""
+    v = float(v)
+
+    def trim(x: float, nd: int) -> str:
+        return f"{x:.{nd}f}".rstrip("0").rstrip(".")
+
+    if v >= 1e9:
+        return f"${trim(v / 1e9, 2)}B"
+    if v >= 1e6:
+        return f"${trim(v / 1e6, 2)}M"
+    if v >= 1e3:
+        return f"${trim(v / 1e3, 1)}K"
+    return f"${v:,.0f}"
+
+
+def paginate(n_items: int, page: int, per_page: int = 20) -> tuple[int, int, int, int]:
+    """(start, end, page clamped to 1..n_pages, n_pages) for a list of n_items."""
+    n_pages = max(1, -(-n_items // per_page))
+    page = min(max(int(page), 1), n_pages)
+    start = (page - 1) * per_page
+    return start, min(start + per_page, n_items), page, n_pages
+
+
+def page_numbers(current: int, n_pages: int, around: int = 1) -> list[int | None]:
+    """Numbered page buttons with gaps (None): 1 … 4 5 6 … 189."""
+    keep = {1, n_pages, *range(current - around, current + around + 1)}
+    out: list[int | None] = []
+    for p in range(1, n_pages + 1):
+        if p in keep:
+            out.append(p)
+        elif out and out[-1] is not None:
+            out.append(None)
+    return out
+
+
+# ---------- round 2: pattern-check requirements as sentences ----------
+_OP = {">=": "≥", "<=": "≤", "==": "=", ">": ">", "<": "<"}
+# value name -> sentence template; {op} {thr} {val} are filled in (USD values are formatted with fmt_usd)
+REQUIREMENT_SENTENCES = {
+    "in_2d_usd": "Received {op} {thr} in 2 days ({val})",
+    "out_2d_usd": "Sent {op} {thr} in 2 days ({val})",
+    "out_pct_of_in": "Sent out {op} {thr}% of it ({val}%)",
+    "n_in": "{op} {thr} incoming transfers today ({val})",
+    "n_out": "{op} {thr} outgoing transfers today ({val})",
+    "n_senders": "{op} {thr} different senders ({val})",
+    "n_receivers": "{op} {thr} different receivers ({val})",
+    "n_sender_banks": "Senders at {op} {thr} banks ({val})",
+    "n_receiver_banks": "Receivers at {op} {thr} banks ({val})",
+    "n_high_risk_format": "{op} {thr} high-risk payment formats ({val})",
+    "n_converging": "Split money meets again at {op} {thr} account(s) ({val})",
+    "n_forwarding_50": "{op} {thr} receiver(s) passed on half or more ({val})",
+    "n_return": "Money came back to the account ({val})",
+    "n_second_hop": "{op} {thr} accounts one step further ({val})",
+}
+FLAG_SENTENCES = {"flag_no_pass_through": "Money passed straight through"}  # == 0 means the flag is off
+EVIDENCE_SENTENCES = {
+    "two_hop_flow": "Where the money went next (two-hop flow)",
+    "receivers_other_senders": "Who else paid the receivers",
+    "struct_count": "Count of transfers just under the limit",
+}
+_USD_VALUES = {"in_2d_usd", "out_2d_usd", "in_usd", "out_usd", "max_usd"}
+
+
+def _num(x: float) -> str:
+    x = float(x)
+    return f"{x:,.0f}" if x.is_integer() else f"{x:,.1f}"
+
+
+def requirement_sentence(value: str, op: str, threshold: float, actual: float | None) -> str:
+    """'in_2d_usd', '>=', 1e6, 2308421 -> 'Received ≥ $1M in 2 days ($2.31M)'. Generic fallback for new fields."""
+    if value in FLAG_SENTENCES:
+        return FLAG_SENTENCES[value]
+    fmt = fmt_usd if value in _USD_VALUES else _num
+    val = "not in the evidence" if actual is None else fmt(actual)
+    tpl = REQUIREMENT_SENTENCES.get(value)
+    if tpl is None:
+        return f"{value.replace('_', ' ')} {_OP.get(op, op)} {fmt(threshold)} ({val})"
+    s = tpl.format(op=_OP.get(op, op), thr=fmt(threshold), val=val)
+    return s[:1].upper() + s[1:]
+
+
+def evidence_sentence(name: str) -> str:
+    return EVIDENCE_SENTENCES.get(name, name.replace("_", " ").capitalize())

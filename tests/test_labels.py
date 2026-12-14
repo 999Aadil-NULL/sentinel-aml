@@ -105,3 +105,44 @@ def test_text_helpers():
     out = citations_html("Outflows <b> [F1, F3] like [T10].")
     assert "&lt;b&gt;" in out and out.count('class="sa-chip"') == 2 and "sa-chip-t" in out
     assert day_label("2022-09-09") == "9 Sep 2022"
+
+
+# ---------- round 2 helpers ----------
+def test_queue_row_text_plain_words_never_codes():
+    from app.labels import queue_row_text
+
+    t, sub = queue_row_text(["R4_FANOUT", "R5_PASSTHRU"], "Pass-through: 133% of 2,308,421 USD inflow sent out")
+    assert t == "Money in, then straight out" and sub == "+ Many receivers"
+    t, sub = queue_row_text(["R1_LARGE", "R9_NEW"], "2 rules fired together")  # no rule reason first
+    assert t == "2 rules fired together" and sub == "+ Very large transfer · + Other rule"
+    assert "_" not in t + sub
+
+
+def test_bands_dots_and_usd():
+    from app.labels import band_name, fmt_usd, score_dot
+
+    assert [band_name(s) for s in (72.2, 61.1, 45, 11.1)] == ["Very high", "High", "Medium", "Low"]
+    assert [score_dot(s) for s in (70, 69.9, 55, 54.9)] == ["red", "amber", "amber", "neutral"]
+    assert fmt_usd(2308421) == "$2.31M" and fmt_usd(1_000_000) == "$1M" and fmt_usd(10446) == "$10.4K"
+    assert fmt_usd(950) == "$950" and fmt_usd(1.2e9) == "$1.2B"
+
+
+def test_pagination():
+    from app.labels import page_numbers, paginate
+
+    assert paginate(3771, 1) == (0, 20, 1, 189) and paginate(3771, 189) == (3760, 3771, 189, 189)
+    assert paginate(3771, 999)[2] == 189 and paginate(0, 1) == (0, 0, 1, 1) and paginate(5, 0)[2] == 1
+    assert page_numbers(5, 189) == [1, None, 4, 5, 6, None, 189]
+    assert page_numbers(1, 3) == [1, 2, 3] and page_numbers(1, 1) == [1]
+
+
+def test_requirement_sentences():
+    from app.labels import evidence_sentence, requirement_sentence
+
+    assert requirement_sentence("in_2d_usd", ">=", 1e6, 2308421) == "Received ≥ $1M in 2 days ($2.31M)"
+    assert requirement_sentence("out_pct_of_in", ">=", 90, 133) == "Sent out ≥ 90% of it (133%)"
+    assert requirement_sentence("flag_no_pass_through", "==", 0, 0) == "Money passed straight through"
+    assert requirement_sentence("n_receivers", ">=", 8, 423) == "≥ 8 different receivers (423)"
+    assert requirement_sentence("n_receivers", "<=", 3, None) == "≤ 3 different receivers (not in the evidence)"
+    assert requirement_sentence("brand_new_field", ">=", 2, 5) == "brand new field ≥ 2 (5)"  # generic fallback
+    assert evidence_sentence("two_hop_flow").startswith("Where the money went next")
