@@ -6,7 +6,12 @@ the existing read-only helpers. Nothing here calls the LLM on page load.
 
 from __future__ import annotations
 
+import html
+from typing import Any
+
 import streamlit as st
+
+from app.labels import chip, day_label, rank_lines, reason_cards, risk_band
 
 NAVY = "#0F2F5D"
 
@@ -60,3 +65,69 @@ _PRESENT_CSS = """<style>
 def inject_css(present: bool = False) -> None:
     """Card radius, the big score number, fact chips and text styles; presentation mode hides the chrome."""
     st.html(_CSS + (_PRESENT_CSS if present else ""))
+
+
+# ---------- row 1: header ----------
+def header(ev: Any, demo_label: str | None, decision: str | None) -> None:
+    """'SentinelAML · Alert for account … · 9 Sep 2022  [Needs your review] [Demo 1]'; full alert id as a caption."""
+    a = ev.alert
+    pills = (f'<span class="sa-pill sa-pill-done">Decided: {html.escape(decision)}</span>' if decision
+             else '<span class="sa-pill sa-pill-review">Needs your review</span>')  # fmt: skip
+    if demo_label:
+        pills += f'<span class="sa-pill sa-pill-demo">{html.escape(demo_label.split(" · ")[0])}</span>'
+    st.markdown(
+        f'<div class="sa-title"><span class="sa-brand">SentinelAML</span> · Alert for account '
+        f'{html.escape(a["account_id"])} · {day_label(a["day"])} {pills}</div>'
+        f'<div class="sa-code">alert id {html.escape(a["alert_id"])} · scorecard {html.escape(a["scorecard_version"])}'
+        "</div>",
+        unsafe_allow_html=True,
+    )
+
+
+# ---------- row 2: risk + why ----------
+def risk_card(score: float, rank_risk: int, rank_amount: int, n: int) -> None:
+    key, band = risk_band(score)
+    by_risk, by_amount, note = rank_lines(rank_risk, rank_amount, n)
+    with st.container(border=True, key="risk_card"):
+        st.markdown(
+            f'<div class="sa-label">Risk</div><div class="sa-score">{score:g}<small> / 100</small></div>'
+            f'<span class="sa-band sa-band-{key}">{band}</span>'
+            f'<div class="sa-body" style="margin-top:0.9rem"><b>{by_risk}</b><br>{by_amount}</div>'
+            + (f'<div class="sa-muted" style="margin-top:0.3rem">{html.escape(note)}</div>' if note else ""),
+            unsafe_allow_html=True,
+        )  # fmt: skip
+
+
+def reason_cards_row(ev: Any) -> None:
+    a = ev.alert
+    cards, also = reason_cards(a["rules_fired"], a["reasons"], ev.facts)
+    st.markdown('<div class="sa-label">Why it was flagged</div>', unsafe_allow_html=True)
+    cols = st.columns(max(len(cards), 1))
+    for c, card in zip(cols, cards, strict=False):
+        with c.container(border=True):
+            foot = " ".join(chip(i) for i in card["fact_ids"])
+            if card["rule"]:
+                foot += f' <span class="sa-code">{card["rule"]}</span>'
+            st.markdown(
+                f'<div class="sa-h">{html.escape(card["title"])}</div>'
+                f'<div class="sa-body">{html.escape(card["body"]).replace("$", "&#36;")}</div>'
+                f'<div style="margin-top:0.6rem">{foot}</div>',
+                unsafe_allow_html=True,
+            )
+    if also:
+        st.markdown(
+            '<div class="sa-muted" style="margin-top:0.2rem"><b>Also:</b> '
+            + " · ".join(html.escape(x).replace("$", "&#36;") for x in also) + "</div>",
+            unsafe_allow_html=True,
+        )  # fmt: skip
+
+
+# ---------- the unified screen ----------
+def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_label: str | None,
+                   decision: str | None) -> None:  # fmt: skip
+    header(ev, demo_label, decision)
+    c_risk, c_why = st.columns([1, 2.6], gap="medium")
+    with c_risk:
+        risk_card(float(ev.alert["score"]), rank_risk, rank_amount, n)
+    with c_why:
+        reason_cards_row(ev)
