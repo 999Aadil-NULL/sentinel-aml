@@ -67,6 +67,11 @@ h1, h2, h3, h4, b, strong {{font-weight: 600 !important;}}
 .sa-pill-warn {{background: #FBEBD6; color: {AMBER};}}
 .sa-pill-risk {{background: #F7DEDA; color: {RED};}}
 .sa-pill-navy {{background: #E8EEF7; color: {NAVY};}}
+/* v1 / v2 tags on the section labels: which part of the system each block comes from */
+.sa-v {{display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+       font-weight: 600; letter-spacing: 0.02em; text-transform: none; vertical-align: 1px; white-space: nowrap;}}
+.sa-v1 {{border: 1px solid {NAVY}; color: {NAVY}; background: {WHITE};}}
+.sa-v2 {{border: 1px solid {NAVY}; color: {WHITE}; background: {NAVY};}}
 .sa-band {{display: inline-block; font-weight: 600; font-size: 15px; padding: 2px 12px; border-radius: 999px;
           margin-top: 12px; white-space: nowrap;}}
 .sa-band-veryhigh {{background: {RED}; color: #fff;}}
@@ -102,12 +107,13 @@ h1, h2, h3, h4, b, strong {{font-weight: 600 !important;}}
 </style>"""
 
 _PRESENT_CSS = f"""<style>
-/* ---- present mode: slide-sized, no chrome; one ghost Exit button ---- */
+/* ---- present mode: slide-sized, no chrome; one Exit button pinned bottom-right ---- */
 .block-container {{padding: 20px 40px 0 40px; max-width: 100%;}}
-.st-key-exit_present {{position: fixed; right: 16px; bottom: 16px; z-index: 100; width: auto !important;
-                      opacity: 0.4; transition: opacity 0.15s;}}
+.st-key-exit_present {{position: fixed; right: 20px; bottom: 20px; z-index: 1000; width: auto !important;
+                      opacity: 0.85; transition: opacity 0.15s;}}
 .st-key-exit_present:hover {{opacity: 1;}}
-.st-key-exit_present button {{background: {WHITE};}}
+.st-key-exit_present button {{background: {WHITE}; border: 1px solid {NAVY}; color: {NAVY};
+                             box-shadow: 0 2px 8px rgba(15, 47, 93, 0.15);}}
 [data-testid="stLayoutWrapper"]:has(> .st-key-decision_bar) {{position: static;}}
 </style>"""
 

@@ -46,6 +46,11 @@ def _pill(text: str, cls: str = "") -> str:
     return f'<span class="sa-pill {cls}">{_esc(text)}</span>'
 
 
+def vtag(version: str, what: str) -> str:
+    """'v1 · scorecard' / 'v2 · peer model': which part of the system a block on the screen comes from."""
+    return f'<span class="sa-v sa-{version}">{version} · {_esc(what)}</span>'
+
+
 # ---------- header ----------
 def header(ev: Any, demo_label: str | None, decision: str | None) -> None:
     """'Alert · account 1_8001275E0 · 9 Sep 2022 [Needs your review] [Demo 1]', id caption below, the human-decides
@@ -63,7 +68,7 @@ def header(ev: Any, demo_label: str | None, decision: str | None) -> None:
 def risk_card(score: float, rank_risk: int, rank_amount: int, n: int) -> None:
     key, band = risk_band(score)
     by_risk, by_amount, note = rank_lines(rank_risk, rank_amount, n)
-    _md('<div class="sa-label">How risky</div>')
+    _md(f'<div class="sa-label">How risky{vtag("v1", "scorecard")}</div>')
     with st.container(border=True, key="card_risk"):
         _md(f'<span class="sa-score">{score:g}<small> / 100</small></span><br>'
             f'<span class="sa-band sa-band-{key}">{band}</span>'
@@ -75,7 +80,7 @@ def reason_cards_row(ev: Any) -> None:
     """One content-height card per fired rule; leftover reasons on the 'Also:' line under the cards."""
     a = ev.alert
     cards, also = reason_cards(a["rules_fired"], a["reasons"], ev.facts)
-    _md('<div class="sa-label">Why it was flagged</div>')
+    _md(f'<div class="sa-label">Why it was flagged{vtag("v1", "scorecard rules")}</div>')
     cols = st.columns(max(len(cards), 1))
     for i, (c, card) in enumerate(zip(cols, cards, strict=False)):
         with c.container(border=True, key=f"card_reason_{i}"):
@@ -213,7 +218,7 @@ def agent_fallback_card(alert_id: str, mode: str) -> None:
 def second_opinions(alert_id: str, mode: str) -> dict[str, Any] | None:
     """Peer card always; pattern + agent cards from the recorded run, or the fallback card. Returns the recording."""
     rec = recordings().get(alert_id)
-    _md('<div class="sa-label">Second opinions (v2)</div>')
+    _md(f'<div class="sa-label">Second opinions{vtag("v2", "peer model · pattern check · follow-up agent")}</div>')
     with st.container(key="eqrow_ops"):
         if rec:
             c1, c2, c3 = st.columns(3)
@@ -241,16 +246,17 @@ def _ul(items: list[str]) -> str:
 
 
 def narrative_block(n: dict[str, Any] | None, *, status: str, model: str, source: str, typology: str | None,
-                    errors: list[str], on_draft: Callable[[], None] | None = None) -> None:  # fmt: skip
+                    errors: list[str], on_draft: Callable[[], None] | None = None, tag: str = "",
+                    key: str = "card_narrative") -> None:  # fmt: skip
     """The draft narrative: status chips under the title, a readable measure, fact/typology chips inline."""
     color, text = STATUS_TEXT.get(status, ("gray", "No draft yet"))
-    with st.container(border=True, key="card_narrative"):
-        _md('<div class="sa-label">Draft narrative</div><div>'
+    with st.container(border=True, key=key):
+        _md(f'<div class="sa-label">Draft narrative{tag}</div><div>'
             + _pill(("✓ " if color == "green" else "") + text, _PILL[color])
             + _pill(f"model: {model}") + _pill(source) + "</div>")  # fmt: skip
         if not n:
             _md('<div class="sa-body">No draft yet. The evidence below is always available.</div>')
-            if on_draft is not None and st.button("Draft narrative", key="unified_draft", type="primary"):
+            if on_draft is not None and st.button("Draft narrative", key=f"{key}_draft", type="primary"):
                 on_draft()
                 st.rerun()
         else:
@@ -269,7 +275,7 @@ def narrative_block(n: dict[str, Any] | None, *, status: str, model: str, source
                      + _ul([citations_html(t) for t in n.get("next_steps", [])]))  # fmt: skip
             _md(f'<div class="sa-measure">{body}</div>')
         if errors:
-            with st.expander(f"Validator findings ({len(errors)})"):
+            with st.expander(f"Validator findings ({len(errors)})", key=f"{key}_findings"):
                 st.markdown("\n".join(f"- {e}" for e in errors))
 
 
@@ -326,6 +332,29 @@ def decision_bar(alert_id: str, scorecard_version: str) -> None:
                 st.rerun()
 
 
+def _agent_narrative(rec: dict[str, Any], alert_id: str) -> None:
+    """v2: the follow-up agent's recorded draft, re-checked by the validator on every load."""
+    state = rec["state"]
+    nar = state["draft"]["narrative"]
+    t = get_kb().get(nar.get("typology_id"))
+    typ = f"{_esc(t.name)} {chip(t.id)}" if t else _esc(nar.get("typology_id"))
+    errs = recheck(alert_id) or []
+    narrative_block(nar, status=state.get("status", "passed") if not errs else "blocked", model=rec["model"],
+                    source="recorded run", typology=typ, errors=errs, tag=vtag("v2", "follow-up agent"))  # fmt: skip
+
+
+def _v1_narrative(ev: Any, model: str, v1_narrative: Callable[..., tuple[dict | None, bool]], key: str) -> None:
+    """v1: the narrative drafter's cached result, or a Draft button (the LLM runs only on click)."""
+    res, cached = v1_narrative(ev, model)
+    nar = (res or {}).get("narrative")
+    typ = _esc(nar["possible_typology"]) + ' <span class="sa-muted">(hypothesis)</span>' if nar else None
+    narrative_block(nar, status=(res or {}).get("status", "none") if res else "none",
+                    model=(res or {}).get("model", model), source="cached" if cached else "drafted now",
+                    typology=typ, errors=(res or {}).get("first_try_errors") or (res or {}).get("errors") or [],
+                    on_draft=None if res else (lambda: v1_narrative(ev, model, draft=True)),
+                    tag=vtag("v1", "narrative drafter"), key=key)  # fmt: skip
+
+
 # ---------- the explanation-first screen ----------
 def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_label: str | None,
                    decision: str | None, mode: str, model: str,
@@ -340,20 +369,12 @@ def render_unified(ev: Any, *, rank_risk: int, rank_amount: int, n: int, demo_la
         reason_cards_row(ev)
     rec = second_opinions(a["alert_id"], mode)
 
-    if rec and (rec["state"].get("draft") or {}).get("narrative"):  # the agent's recorded, re-checked draft
-        state = rec["state"]
-        nar = state["draft"]["narrative"]
-        t = get_kb().get(nar.get("typology_id"))
-        typ = f"{_esc(t.name)} {chip(t.id)}" if t else _esc(nar.get("typology_id"))
-        errs = recheck(a["alert_id"]) or []
-        narrative_block(nar, status=state.get("status", "passed") if not errs else "blocked", model=rec["model"],
-                        source="recorded run", typology=typ, errors=errs)  # fmt: skip
-    else:  # v1 drafter: cached result, or a button (the LLM runs only on click)
-        res, cached = v1_narrative(ev, model)
-        nar = (res or {}).get("narrative")
-        typ = _esc(nar["possible_typology"]) + ' <span class="sa-muted">(hypothesis)</span>' if nar else None
-        narrative_block(nar, status=(res or {}).get("status", "none") if res else "none",
-                        model=(res or {}).get("model", model), source="cached" if cached else "drafted now",
-                        typology=typ, errors=(res or {}).get("first_try_errors") or (res or {}).get("errors") or [],
-                        on_draft=None if res else (lambda: v1_narrative(ev, model, draft=True)))  # fmt: skip
+    if rec and (rec["state"].get("draft") or {}).get("narrative"):  # demo alerts: the agent's run and the v1 draft
+        t2, t1 = st.tabs(["Follow-up agent narrative (v2)", "Narrative drafter (v1)"])
+        with t2:
+            _agent_narrative(rec, a["alert_id"])
+        with t1:
+            _v1_narrative(ev, model, v1_narrative, key="card_narrative_v1")
+    else:
+        _v1_narrative(ev, model, v1_narrative, key="card_narrative")
     evidence_drawer(ev, a["alert_id"])

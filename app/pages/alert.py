@@ -23,7 +23,10 @@ ids = q["alert_id"].to_list()
 pos = ids.index(alert_id)
 row = q.row(pos, named=True)
 
-if not ss.present:
+if ss.present:  # drawn first, so nothing further down can take the way out away; pinned top-right by the CSS
+    st.button("Exit present", key="exit_present", icon=":material/close:", type="secondary",
+              on_click=state.set_present, args=(False,))  # back to the full app (top bar, Queue, Settings)
+else:
     c = st.columns([1.2, 4.6, 0.9, 1.4, 0.9], vertical_alignment="center")
     c[0].page_link("pages/queue.py", label="Queue", icon=":material/chevron_left:", query_params=state.params())
     c[2].button("Prev", key="prev_alert", icon=":material/chevron_left:", type="tertiary", disabled=pos == 0,
@@ -42,7 +45,4 @@ render_unified(ev, rank_risk=row["rank_risk"], rank_amount=row["rank_amount"], n
 render_detail_views(alert_id, ss.order, ss.model)
 decision_bar(alert_id, ev.alert["scorecard_version"])
 
-if ss.present:
-    st.button("Exit present", key="exit_present", icon=":material/slideshow:", type="secondary",
-              on_click=state.set_present, args=(False,))  # fmt: skip
 
