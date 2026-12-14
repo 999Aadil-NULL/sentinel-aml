@@ -39,7 +39,20 @@ from src.ui_support import (  # noqa: E402
     seed_cache_from_demo,
 )
 
-st.set_page_config(page_title="SentinelAML: alert triage", layout="wide")
+st.set_page_config(page_title="SentinelAML: alert triage", page_icon=":material/shield:", layout="wide")
+# Layout polish only (colours come from .streamlit/config.toml): the queue panel stays in view while the
+# detail pane scrolls, markdown tables fill their column, and list items sit closer together.
+st.html("""<style>
+.block-container {padding-top: 2.2rem; padding-bottom: 3rem;}
+[data-testid="stLayoutWrapper"]:has(> .st-key-queue_panel) {position: sticky; top: 3.5rem; z-index: 2;}
+.stMarkdown table {width: 100%; font-size: 0.92rem;}
+.stMarkdown table th {background: var(--st-secondary-background-color, #F3F5F9);}
+.stMarkdown li {margin-bottom: 0.15rem;}
+.stMarkdown li p {margin-bottom: 0;}
+.st-key-alert_header h3 {font-family: "Source Code Pro", monospace; font-size: 1.35rem; padding-bottom: 0.2rem;}
+[data-testid="stMetricValue"] {font-size: 1.9rem;}
+[data-testid="stSidebar"] h1 {font-size: 1.6rem; letter-spacing: 0.01em;}
+</style>""")
 CFG = load_config()
 DEMO = CFG.get("demo", {})
 DEMO_DAY = DEMO.get("day")
@@ -100,8 +113,9 @@ def go_demo(aid: str) -> None:
 
 # ---------- sidebar ----------
 with st.sidebar:
-    st.title("SentinelAML")
+    st.title(":material/shield: SentinelAML")
     st.caption("The scorecard **ranks**; the investigator **decides**. Nothing is auto-closed or auto-filed.")
+    st.divider()
     # Explicit index, no widget key: the picker always shows st.session_state.day (default: demo day).
     # (A keyed widget can lose its session value and fall back to the first option, 2022-09-01.)
     picked = st.selectbox("Day", days, index=days.index(st.session_state.day))
@@ -110,11 +124,8 @@ with st.sidebar:
         st.rerun()
     order = st.radio("Queue order", list(ORDERS), index=0, horizontal=True,
                      help="Toggle to compare the scorecard with sorting by the largest transaction.")  # fmt: skip
-    if DEMO_BY_ID:
-        st.subheader("Demo alerts")
-        st.caption(f"Demo day {DEMO_DAY}")
-        for aid, label in DEMO_BY_ID.items():
-            st.button(label, key=f"demo_{aid}", on_click=go_demo, args=(aid,), use_container_width=True)
+    demo_box = st.container()  # filled once the open alert is known (a queue click can change it)
+    st.divider()
     st.subheader("Narrative model")
     from dotenv import dotenv_values
 
@@ -129,22 +140,34 @@ day = st.session_state.day
 q = get_queue(day, order)
 other_order = next(o for o in ORDERS if o != order)
 q_other = get_queue(day, other_order)
-q = q.with_columns(pl.col("alert_id").replace_strict(DEMO_BY_ID, default="").alias("demo"))
+DEMO_SHORT = {aid: label.split(" · ")[0].replace("Demo ", "D") for aid, label in DEMO_BY_ID.items()}
+q = q.with_columns(pl.col("alert_id").replace_strict(DEMO_SHORT, default="").alias("demo"))
 
-left, right = st.columns([1.05, 1.6], gap="large")
-with left:
+left, right = st.columns([1.2, 1.6], gap="large")
+with left, st.container(key="queue_panel"):
     st.subheader(f"Queue · {day} · {q.height:,} alerts")
-    st.caption(f"Ordered by **{order.lower()}**. Click a row to open the alert.")
+    n_high = q.filter(pl.col("score") >= 50).height
+    st.caption(f"Ordered by **{order.lower()}** · {n_high:,} scored 50 or more. Click a row to open the alert.")
     show = q.select(
-        "rank", "demo", pl.col("score").alias("score"), "rules", pl.col("top_reason").alias("top reason"),
-        (pl.col("max_usd") / 1e6).round(2).alias("max txn (M USD)"), "alert_id",
+        "rank", "demo", "score",
+        pl.col("rules_fired").list.eval(pl.element().str.split("_").list.first()).alias("rules_fired"),  # R4_FANOUT -> R4
+        pl.col("top_reason").alias("top reason"),
+        (pl.col("max_usd") / 1e6).alias("max txn"), "account_id", "alert_id",
     )  # fmt: skip
     ev_sel = st.dataframe(
-        show, hide_index=True, height=640, on_select="rerun", selection_mode="single-row", key=f"q_{day}_{order}",
+        show, hide_index=True, height=680, on_select="rerun", selection_mode="single-row", key=f"q_{day}_{order}",
+        column_order=["rank", "demo", "score", "rules_fired", "top reason", "max txn", "account_id"],
         column_config={
-            "score": st.column_config.ProgressColumn("score", min_value=0, max_value=100, format="%.1f"),
-            "rank": st.column_config.NumberColumn("#", width="small"),
-            "demo": st.column_config.TextColumn("demo", width="small"),
+            "rank": st.column_config.NumberColumn("#", width=48),
+            "demo": st.column_config.TextColumn("demo", width=52, help="D1–D3: the demo alerts in the sidebar"),
+            "score": st.column_config.ProgressColumn("score", min_value=0, max_value=100, format="%.1f",
+                                                     width=110),
+            "rules_fired": st.column_config.ListColumn("rules", width=110,
+                                                       help="R1 large · R3 fan-in · R4 fan-out · R5 pass-through"),
+            "top reason": st.column_config.TextColumn("top reason", width="large"),
+            "max txn": st.column_config.NumberColumn("max txn", format="%.2f M", width=80,
+                                                     help="Largest single transaction, millions of USD"),
+            "account_id": st.column_config.TextColumn("account", width="medium"),
         },
     )  # fmt: skip
     rows = ev_sel.selection.rows if ev_sel and ev_sel.selection else []
@@ -156,6 +179,17 @@ if not alert_id or not alert_id.startswith(day):
     alert_id = q["alert_id"][0]
     st.session_state.alert_id = alert_id
 
+if DEMO_BY_ID:
+    with demo_box:
+        st.divider()
+        st.subheader("Demo alerts")
+        st.caption(f"Demo day {DEMO_DAY}")
+        for aid, label in DEMO_BY_ID.items():
+            current = aid == alert_id
+            st.button(label, key=f"demo_{aid}", on_click=go_demo, args=(aid,), use_container_width=True,
+                      icon=":material/visibility:" if current else ":material/play_arrow:",
+                      type="primary" if current else "secondary")  # fmt: skip
+
 # ---------- detail ----------
 with right:
     tab_v1, tab_agent = st.tabs(["Investigator (v1)", "Agent investigation (v2)"])
@@ -164,23 +198,31 @@ with right:
         a = ev.alert
         rank = q.filter(pl.col("alert_id") == alert_id)["rank"][0]
         rank_other = q_other.filter(pl.col("alert_id") == alert_id)["rank"][0]
-        title = f"Alert {alert_id}"
-        if alert_id in DEMO_BY_ID:
-            title += f"  ·  {DEMO_BY_ID[alert_id]}"
-        st.subheader(title)
+        max_usd = q.filter(pl.col("alert_id") == alert_id)["max_usd"][0]
+        with st.container(key="alert_header"):
+            st.subheader(f"Alert {alert_id}")
+            tags = [f":blue-badge[:material/account_balance: account {a['account_id']}]",
+                    f":gray-badge[:material/calendar_today: {day}]",
+                    f":gray-badge[scorecard {a['scorecard_version']}]"]  # fmt: skip
+            if alert_id in DEMO_BY_ID:
+                tags.insert(0, f":violet-badge[:material/star: {DEMO_BY_ID[alert_id]}]")
+            st.markdown(" ".join(tags))
         short = {"Scorecard": "scorecard", "Largest amount": "amount"}
         # "of N" lives in the label so the big value stays short and is never truncated
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Risk score", f"{a['score']}/100", help=f"Scorecard {a['scorecard_version']}")
-        c2.metric(f"Rank by {short[order]} · of {q.height:,}", f"{rank:,}",
+        c1, c2, c3, c4 = st.columns(4)
+        c1.metric("Risk score", f"{a['score']}/100", help=f"Scorecard {a['scorecard_version']}", border=True)
+        of_n = {"delta": f"of {q.height:,}", "delta_color": "off", "delta_arrow": "off", "border": True}
+        c2.metric(f"Rank · {short[order]}", f"{rank:,}", **of_n,
                   help=f"Position in today's queue ordered by {order.lower()}")  # fmt: skip
-        c3.metric(f"Rank by {short[other_order]} · of {q.height:,}", f"{rank_other:,}",
+        c3.metric(f"Rank · {short[other_order]}", f"{rank_other:,}", **of_n,
                   help=f"Position if the queue were ordered by {other_order.lower()}")  # fmt: skip
-        st.markdown("**Rules fired:** " + ", ".join(f"`{r}`" for r in a["rules_fired"]))
+        c4.metric("Largest txn (USD)", f"{max_usd / 1e6:,.2f}M", border=True,
+                  help=f"{max_usd:,.0f} USD, the largest single transaction in this alert")  # fmt: skip
 
-        st.markdown("**Why it scored this way**")
-        for r in a["reasons"]:
-            st.markdown(f"- {r}")
+        with st.container(border=True):
+            st.markdown("**Rules fired** &nbsp; " + " ".join(f":red-badge[{r}]" for r in a["rules_fired"]))
+            st.markdown("**Why it scored this way**")
+            st.markdown("\n".join(f"- {r}" for r in a["reasons"]))
 
         tab_facts, tab_flow = st.tabs(["Evidence facts", "Money flow"])
         with tab_facts:
@@ -196,93 +238,95 @@ with right:
                 st.info("No counterparty flows (self-transfers only).")
 
         # ---------- narrative ----------
-        st.markdown("### Draft narrative")
-        st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
-        ph = prompt_hash()
-        key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
-        cache = seed_cache_from_demo(load_cache())
-        b1, b2 = st.columns([1, 1])
-        draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True)
-        regen_clicked = b2.button("Regenerate (ignore cache)", use_container_width=True)
+        with st.container(border=True, key="narrative_card"):
+            st.markdown("### Draft narrative")
+            st.caption("Gemini drafts from the facts only; a code validator checks every number and citation.")
+            ph = prompt_hash()
+            key = cache_key(alert_id, ph, facts_hash(ev.facts))  # stale facts -> no cached narrative
+            cache = seed_cache_from_demo(load_cache())
+            b1, b2 = st.columns([1, 1])
+            draft_clicked = b1.button("Draft narrative", type="primary", use_container_width=True,
+                                      icon=":material/edit_note:")  # fmt: skip
+            regen_clicked = b2.button("Regenerate (ignore cache)", use_container_width=True,
+                                      icon=":material/refresh:")  # fmt: skip
 
-        res, cached = cache.get(key), True
-        if (draft_clicked and res is None) or regen_clicked:
-            from src.llm import GeminiLLM
+            res, cached = cache.get(key), True
+            if (draft_clicked and res is None) or regen_clicked:
+                from src.llm import GeminiLLM
 
-            with st.spinner(f"Drafting with {model}…"):
-                try:
-                    llm = GeminiLLM(model=model, guard=session_guard())  # 429 -> no more calls this session
-                except RuntimeError as e:
-                    llm = None
-                    res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
-                           "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
-                if llm is not None:
-                    res = draft_narrative(ev, llm)
-            cached = False
-            event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
-            audit().append(alert_id, "system", event,
-                           {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
-                           a["scorecard_version"], ph)  # fmt: skip
-            if res["status"] != "unavailable":
-                cache[key] = res
-                save_cache(cache)
+                with st.spinner(f"Drafting with {model}…"):
+                    try:
+                        llm = GeminiLLM(model=model, guard=session_guard())  # 429 -> no more calls this session
+                    except RuntimeError as e:
+                        llm = None
+                        res = {"status": "unavailable", "narrative": None, "errors": [str(e)], "first_try_errors": [],
+                               "model": model, "attempts": 0, "latency_s": 0, "input_tokens": 0, "output_tokens": 0}  # fmt: skip
+                    if llm is not None:
+                        res = draft_narrative(ev, llm)
+                cached = False
+                event = "narrative_blocked" if res["status"] in ("blocked", "unavailable") else "narrative_drafted"
+                audit().append(alert_id, "system", event,
+                               {k: res.get(k) for k in ("status", "narrative", "errors", "model")},
+                               a["scorecard_version"], ph)  # fmt: skip
+                if res["status"] != "unavailable":
+                    cache[key] = res
+                    save_cache(cache)
 
-        if res is None:
-            st.info("No draft yet. Click **Draft narrative**. Facts above are always available.")
-        else:
-            color, label = STATUS_STYLE.get(res["status"], ("gray", res["status"]))
-            meta = [f":{color}-badge[{label}]", f":violet-badge[model: {res.get('model', '?')}]"]
-            if cached:
-                meta.append(":gray-badge[cached]")
-            if not cached and res.get("latency_s"):
-                meta.append(
-                    f":gray-badge[{res['latency_s']:.1f}s · {res.get('input_tokens', 0)}/{res.get('output_tokens', 0)} tokens]"
-                )
-            st.markdown(" ".join(meta))
-            n = res.get("narrative")
-            if n:
-                st.markdown(f"**Possible typology (hypothesis):** `{n['possible_typology']}`")
-                st.markdown(render_citations(n["summary"]))
-                st.markdown("**Red flags**")
-                for rf in n["red_flags"]:
-                    cites = " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
-                    st.markdown(f"- {render_citations(rf['text'])} {cites}")
-                m1, m2 = st.columns(2)
-                with m1:
-                    st.markdown("**Missing information**")
-                    for t in n["missing_information"]:
-                        st.markdown(f"- {render_citations(t)}")
-                with m2:
-                    st.markdown("**Suggested next steps**")
-                    for t in n["next_steps"]:
-                        st.markdown(f"- {render_citations(t)}")
+            if res is None:
+                st.info("No draft yet. Click **Draft narrative**. Facts above are always available.")
             else:
-                st.warning("No narrative shown. Use the evidence facts above.")
-            errs = res.get("first_try_errors") or res.get("errors")
-            if errs:
-                with st.expander(f"Validator findings ({len(errs)})"):
-                    for e in errs:
-                        st.markdown(f"- {e}")
+                color, label = STATUS_STYLE.get(res["status"], ("gray", res["status"]))
+                meta = [f":{color}-badge[{label}]", f":violet-badge[model: {res.get('model', '?')}]"]
+                if cached:
+                    meta.append(":gray-badge[cached]")
+                if not cached and res.get("latency_s"):
+                    meta.append(
+                        f":gray-badge[{res['latency_s']:.1f}s · {res.get('input_tokens', 0)}/{res.get('output_tokens', 0)} tokens]"
+                    )
+                st.markdown(" ".join(meta))
+                n = res.get("narrative")
+                if n:
+                    st.markdown(f"**Possible typology (hypothesis):** `{n['possible_typology']}`")
+                    st.markdown(render_citations(n["summary"]))
+                    st.markdown("**:material/flag: Red flags**")
+                    st.markdown("\n".join(
+                        f"- {render_citations(rf['text'])} " + " ".join(f":blue-background[{i}]" for i in rf["fact_ids"])
+                        for rf in n["red_flags"]))  # fmt: skip
+                    m1, m2 = st.columns(2)
+                    with m1:
+                        st.markdown("**:material/help_outline: Missing information**")
+                        st.markdown("\n".join(f"- {render_citations(t)}" for t in n["missing_information"]))
+                    with m2:
+                        st.markdown("**:material/checklist: Suggested next steps**")
+                        st.markdown("\n".join(f"- {render_citations(t)}" for t in n["next_steps"]))
+                else:
+                    st.warning("No narrative shown. Use the evidence facts above.")
+                errs = res.get("first_try_errors") or res.get("errors")
+                if errs:
+                    with st.expander(f"Validator findings ({len(errs)})"):
+                        for e in errs:
+                            st.markdown(f"- {e}")
 
         # ---------- decision ----------
-        st.markdown("### Investigator decision")
-        with st.form(f"decision_{alert_id}", clear_on_submit=True):
-            note = st.text_area("Note (required)", placeholder="Why? What did you check?")
-            d1, d2, d3 = st.columns(3)
-            choice = None
-            if d1.form_submit_button("Escalate", use_container_width=True):
-                choice = "escalate"
-            if d2.form_submit_button("Close", use_container_width=True):
-                choice = "close"
-            if d3.form_submit_button("Need more info", use_container_width=True):
-                choice = "need_info"
-        if choice:
-            if not note.strip():
-                st.error("Please add a note: every decision needs a reason for the audit trail.")
-            else:
-                audit().append(alert_id, "investigator", "decision", {"decision": choice, "note": note.strip()},
-                               a["scorecard_version"])  # fmt: skip
-                st.success(f"Recorded: {choice}. Logged to the audit trail.")
+        with st.container(border=True, key="decision_card"):
+            st.markdown("### Investigator decision")
+            with st.form(f"decision_{alert_id}", clear_on_submit=True):
+                note = st.text_area("Note (required)", placeholder="Why? What did you check?")
+                d1, d2, d3 = st.columns(3)
+                choice = None
+                if d1.form_submit_button("Escalate", use_container_width=True, icon=":material/priority_high:"):
+                    choice = "escalate"
+                if d2.form_submit_button("Close", use_container_width=True, icon=":material/task_alt:"):
+                    choice = "close"
+                if d3.form_submit_button("Need more info", use_container_width=True, icon=":material/help:"):
+                    choice = "need_info"
+            if choice:
+                if not note.strip():
+                    st.error("Please add a note: every decision needs a reason for the audit trail.")
+                else:
+                    audit().append(alert_id, "investigator", "decision", {"decision": choice, "note": note.strip()},
+                                   a["scorecard_version"])  # fmt: skip
+                    st.success(f"Recorded: {choice}. Logged to the audit trail.")
 
         with st.expander("Audit trail for this alert"):
             evs = audit().events(alert_id)
