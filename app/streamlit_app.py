@@ -19,6 +19,7 @@ import polars as pl  # noqa: E402
 import streamlit as st  # noqa: E402
 
 from app.agent_tab import render_agent_tab, session_guard  # noqa: E402
+from app.components import inject_css  # noqa: E402
 from src.audit import AuditLog  # noqa: E402
 from src.common import load_config  # noqa: E402
 from src.db import connect_ro, default_db_path  # noqa: E402
@@ -40,19 +41,7 @@ from src.ui_support import (  # noqa: E402
 )
 
 st.set_page_config(page_title="SentinelAML: alert triage", page_icon=":material/shield:", layout="wide")
-# Layout polish only (colours come from .streamlit/config.toml): the queue panel stays in view while the
-# detail pane scrolls, markdown tables fill their column, and list items sit closer together.
-st.html("""<style>
-.block-container {padding-top: 2.2rem; padding-bottom: 3rem;}
-[data-testid="stLayoutWrapper"]:has(> .st-key-queue_panel) {position: sticky; top: 3.5rem; z-index: 2;}
-.stMarkdown table {width: 100%; font-size: 0.92rem;}
-.stMarkdown table th {background: var(--st-secondary-background-color, #F3F5F9);}
-.stMarkdown li {margin-bottom: 0.15rem;}
-.stMarkdown li p {margin-bottom: 0;}
-.st-key-alert_header h3 {font-family: "Source Code Pro", monospace; font-size: 1.35rem; padding-bottom: 0.2rem;}
-[data-testid="stMetricValue"] {font-size: 1.9rem;}
-[data-testid="stSidebar"] h1 {font-size: 1.6rem; letter-spacing: 0.01em;}
-</style>""")
+inject_css()
 CFG = load_config()
 DEMO = CFG.get("demo", {})
 DEMO_DAY = DEMO.get("day")

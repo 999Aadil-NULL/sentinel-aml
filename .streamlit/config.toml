@@ -1,0 +1,10 @@
+[client]
+toolbarMode = "minimal"             # hide "Deploy" and developer menu items
+
+[theme]                             # matches the slide deck (UI plan §2)
+base = "light"
+primaryColor = "#C0392B"            # deck red
+backgroundColor = "#FBF9F4"         # deck cream
+secondaryBackgroundColor = "#F3EEE6"
+textColor = "#1E1E1E"
+font = "sans-serif"
