@@ -58,9 +58,37 @@ uv run pytest -q                         # offline (FakeLLM, fake retrieval mode
 uv run ruff check .
 ```
 
-**Switching between v1 and v2.** The first line of `config.yaml` is `mode: v1` (the default) or `mode: v2`. Change it and restart Streamlit. `v1` shows the v1.1 investigator, and the agent tab only explains how to enable v2. `v2` adds peer badges and the **Agent investigation (v2)** tab. The v1 tab is the same in both modes.
+The app opens at http://localhost:8501.
 
-**Without an API key or quota.** The v1 demo narratives are cached. The v2 agent tab replays recorded investigations of the 3 demo alerts with a **recorded run** badge (see [Status](#status-of-the-recordings-and-agent-eval-run-3)).
+**Switching between v1 and v2.** The first line of `config.yaml` is `mode: v1` (the default) or `mode: v2`. Change it and restart Streamlit. In `v1`, the follow-up agent card only explains how to turn the agent on. `v2` lets you run the agent from the alert screen and adds the **Agent investigation (v2)** tab under *Detailed views*. Everything from v1 looks the same in both modes.
+
+**Without an API key or quota.** The v1 demo narratives are cached. For the 3 demo alerts, the v2 agent replays recorded investigations with a **recorded run** badge (see [Status](#status-of-the-recordings-and-agent-eval-run-3)).
+
+## The app
+
+The app has three pages: **Queue**, **Alert** and **How it works**. A top bar links them and also holds:
+- the **Demo 1 / 2 / 3** shortcuts;
+- a **Present** toggle;
+- a **Settings** menu for the day, the queue order (scorecard or largest transaction) and the Gemini model.
+
+Every section of the alert screen has a tag saying where it comes from: **v1** (scorecard, rules, narrative drafter) or **v2** (peer model, pattern check, follow-up agent). The selected alert, day, order and present mode are kept in the URL, so you can bookmark or share a view.
+
+- **Queue:** the day's alerts as cards in scorecard order. Each card shows the score, the main reason, the other rules that fired, the rank the alert would have if sorted by amount, and the largest transaction. You can filter by score band or rule, or search by account id.
+- **Alert:** the explanation comes first.
+  - **How risky:** the score, its priority band and its rank by risk and by amount.
+  - **Why it was flagged:** each rule in plain words, with the fact it comes from.
+  - **Second opinions:** the peer comparison, the pattern check and the follow-up agent.
+  - **Draft narrative:** the drafted case narrative.
+  - Below these sits a drawer with the evidence facts, money flow and audit trail. A decision bar, which requires a note, stays at the bottom.
+  - Prev / Next move through the queue. *Detailed views* keeps the original **Investigator (v1)** and **Agent investigation (v2)** tabs.
+- **How it works:** one page covering the v1 pipeline, the v2 second opinions and the key results.
+- **Present mode:** a slide-sized alert screen without navigation, for demos. It has an *Exit present* button and can be opened from the URL with `&present=1`.
+
+1. **Queue:** 3,771 alerts on 9 Sep 2022 in risk order. The #1 alert would be #93 if sorted by amount. ![Queue](docs/screenshots/ui_01_queue.png)
+2. **Alert screen:** the score and rank, the rules that fired in plain words with their facts, the v2 peer comparison (100th percentile for its peer group), the follow-up agent and the narrative drafter. ![Alert](docs/screenshots/ui_02_alert.png)
+3. **Evidence facts:** F1–F9 come from fixed, read-only queries. F7 (peer group), F8 (counterparty history) and F9 (two-hop flow) are v2 facts. ![Evidence facts](docs/screenshots/ui_03_evidence_facts.png)
+4. **Agent tool calls:** for Demo 1, the allowlisted read-only tools the agent called, their parameters, the facts each returned and how long each took. The graph then pauses for your review. ![Agent tool calls](docs/screenshots/ui_04_agent_tool_calls.png)
+5. **Typology cards:** the retrieved candidates, with every evidence requirement checked in code. Only T10 (pass-through) can be claimed, so it is the one chosen. ![Typology cards](docs/screenshots/ui_05_typology_cards.png)
 
 ## Architecture
 
@@ -143,27 +171,6 @@ The agent's drafts pass validation more often, and it shows a traceable plan wit
 
 - **Demo recordings: saved, all 3** (`results/agent_demo_recordings.json`). Each investigation passed validation first time, with 4 LLM calls and 6 tool calls.
 - **Agent eval run 3: complete** (`results/agent_eval_run3.json`). It ran all 20 alerts, with no 429s and no degraded runs. An earlier attempt that ran out of quota is kept as `results/agent_eval_run3_quota_exhausted.json`; it shows graceful degradation only.
-
-## Screenshots
-
-**v1.1 investigator**
-
-1. **Overview:** opens on the demo day with the three demo alerts in the sidebar. ![Overview](docs/screenshots/01_overview.png)
-2. **Queue in scorecard order:** score, rules and top reason; Demo 2, a high-scoring false positive, is #14. ![Queue](docs/screenshots/02_queue.png)
-3. **Alert detail:** Demo 1 is ranked #28 by scorecard vs #2,228 by amount, with the reasons behind the score. ![Alert detail](docs/screenshots/03_alert_detail.png)
-4. **Evidence facts:** F1–F6 from fixed, parameterised, read-only queries. ![Evidence facts](docs/screenshots/04_evidence_facts.png)
-5. **Money flow:** counterparties over yesterday and today (blue = in, orange = out). ![Money flow](docs/screenshots/05_money_flow.png)
-6. **Narrative:** a cached Gemini draft that passed validation, with an [F#] chip on every claim. ![Narrative](docs/screenshots/06_narrative.png)
-
-**v2 agent investigation**
-
-1. **Header:** peer-group and misalignment badges, the replay toggle and Run investigation; the graph pauses for review. ![Agent header](docs/screenshots/v2_01_agent_header.png)
-2. **Tool calls:** allowlisted read-only tools, the facts each returned, and latency. ![Tool calls](docs/screenshots/v2_02_tool_calls.png)
-3. **Typology search query:** the full query, built from the facts. ![Search query](docs/screenshots/v2_03_search_query.png)
-4. **LLM calls:** four calls per investigation, within the 6-call / 8-tool / 60 s budget. ![LLM calls](docs/screenshots/v2_04_llm_calls.png)
-5. **Typology cards:** retrieved candidates, with each evidence requirement checked in code. ![Typology cards](docs/screenshots/v2_05_typology_cards.png)
-6. **Agent narrative:** passed validation, with [F#] fact and [T#] typology citations. ![Agent narrative](docs/screenshots/v2_06_narrative.png)
-7. **Decision and audit trail:** a note is required, and every agent step, tool call and LLM call is logged. ![Decision and audit](docs/screenshots/v2_07_decision_audit.png)
 
 ## Design decisions and guardrails
 
