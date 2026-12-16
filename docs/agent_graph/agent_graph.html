@@ -1,0 +1,73 @@
+<!doctype html><html><head><meta charset="utf-8"><title>SentinelAML · v2 agent graph</title>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({startOnLoad: true, theme: "base", flowchart: {curve: "basis"},
+  themeVariables: {primaryColor: "#FFFFFF", primaryBorderColor: "#0F2F5D", primaryTextColor: "#1E1E1E",
+                    lineColor: "#6B6B6B", fontFamily: "Segoe UI, sans-serif", fontSize: "16px"}});
+</script>
+<style>
+body {background:#FBF9F4; color:#1E1E1E; font:16px/1.5 "Segoe UI",sans-serif; margin:32px 48px;}
+h1 {color:#0F2F5D; margin:0 0 4px} .sub {color:#6B6B6B; margin-bottom:24px}
+.row {display:flex; gap:32px; align-items:flex-start}
+.card {background:#fff; border:1px solid #E8E2D6; border-radius:12px; padding:20px 24px}
+.graph {flex:1.1} .side {flex:1}
+h2 {font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#6B6B6B; margin:0 0 12px}
+table {border-collapse:collapse; width:100%; font-size:14px}
+td,th {padding:5px 8px; border-bottom:1px solid #F0EBE1; text-align:left; vertical-align:top}
+th {color:#6B6B6B; font-weight:600}
+code {font-family:Consolas,monospace; font-size:13px} .n {color:#0F2F5D; font-weight:600}
+.legend span {display:inline-block; padding:2px 10px; border-radius:999px; margin-right:8px; font-size:13px}
+</style></head><body>
+<h1>v2 investigation graph (LangGraph)</h1>
+<div class="sub">Demo 1 · alert 2022-09-09|1_8001275E0 · recorded run · gemini-3.5-flash-lite</div>
+<div class="row">
+ <div class="card graph"><h2>Nodes and edges</h2><pre class="mermaid">---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([&lt;p&gt;__start__&lt;/p&gt;]):::first
+	load_alert(load_alert)
+	triage_agent(triage_agent)
+	evidence_agent(evidence_agent)
+	typology_agent(typology_agent)
+	writer_agent(writer_agent)
+	validator(validator)
+	degrade(degrade)
+	human_review(human_review)
+	__end__([&lt;p&gt;__end__&lt;/p&gt;]):::last
+	__start__ --&gt; load_alert;
+	degrade --&gt; human_review;
+	evidence_agent -.-&gt; degrade;
+	evidence_agent -.-&gt; typology_agent;
+	load_alert --&gt; triage_agent;
+	triage_agent -.-&gt; degrade;
+	triage_agent -.-&gt; evidence_agent;
+	typology_agent -.-&gt; degrade;
+	typology_agent -.-&gt; writer_agent;
+	validator -.-&gt; human_review;
+	validator -.-&gt; writer_agent;
+	writer_agent -.-&gt; degrade;
+	writer_agent -.-&gt; validator;
+	human_review --&gt; __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+	classDef visited fill:#0F2F5D,color:#ffffff,stroke:#0F2F5D
+	class load_alert,triage_agent,evidence_agent,typology_agent,writer_agent,validator,human_review visited
+</pre>
+  <div class="legend"><span style="background:#0F2F5D;color:#fff">node the run visited</span>
+  <span style="border:1px solid #0F2F5D">not visited</span>
+  solid edge = always · dotted edge = conditional</div>
+ </div>
+ <div class="side">
+  <div class="card"><h2>Recorded run, step by step</h2>
+  <table><tr><th>#</th><th>Node</th><th>What it updated</th></tr>
+  <tr><td>1</td><td class="n">load_alert</td><td><code>alert_row, facts +1, started, llm_calls, tool_calls, repair_count, degraded=False, draft</code></td></tr><tr><td>2</td><td class="n">triage_agent</td><td><code>plan, llm_calls, llm_log +1</code></td></tr><tr><td>3</td><td class="n">evidence_agent</td><td><code>facts +8, edges +20, tool_log +5, tool_calls, llm_calls, llm_log +1</code></td></tr><tr><td>4</td><td class="n">typology_agent</td><td><code>facts +0, edges +0, tool_log +1, tool_calls, typology_hits (3), typology_choice, llm_calls, llm_log +1</code></td></tr><tr><td>5</td><td class="n">writer_agent</td><td><code>draft, llm_calls, llm_log +1</code></td></tr><tr><td>6</td><td class="n">validator</td><td><code>validation, status=passed, draft</code></td></tr><tr><td></td><td class="n">human_review</td><td>paused: waiting for the investigator</td></tr></table></div><br>
+  <div class="card"><h2>What each node does</h2><table><tr><td class="n">load_alert</td><td>Reads the alert row from the evidence DB</td></tr><tr><td class="n">triage_agent</td><td>LLM plans which read-only tools to call</td></tr><tr><td class="n">evidence_agent</td><td>Runs the allowlisted tools; adds facts F#</td></tr><tr><td class="n">typology_agent</td><td>Retrieves typologies, checks each one&#x27;s requirements in code</td></tr><tr><td class="n">writer_agent</td><td>LLM drafts the narrative with [F#]/[T#] citations</td></tr><tr><td class="n">validator</td><td>Code checks every number and citation; may send back for one repair</td></tr><tr><td class="n">degrade</td><td>Budget or error: falls back to the fixed v1-style tools</td></tr><tr><td class="n">human_review</td><td>interrupt(): pauses for the investigator&#x27;s decision + note</td></tr></table></div>
+ </div>
+</div><br>
+<div class="card"><h2>Shared state (InvState)</h2><table><tr><th>Field</th><th>Type</th><th>Updates</th></tr>
+<tr><td><code>alert_id</code></td><td><code>str</code></td><td>replace</td></tr><tr><td><code>run_id</code></td><td><code>str</code></td><td>replace</td></tr><tr><td><code>alert_row</code></td><td><code>dict</code></td><td>replace</td></tr><tr><td><code>facts</code></td><td><code>list[dict]</code></td><td>append (operator.add)</td></tr><tr><td><code>edges</code></td><td><code>list[dict]</code></td><td>append (operator.add)</td></tr><tr><td><code>tool_log</code></td><td><code>list[dict]</code></td><td>append (operator.add)</td></tr><tr><td><code>llm_log</code></td><td><code>list[dict]</code></td><td>append (operator.add)</td></tr><tr><td><code>plan</code></td><td><code>dict</code></td><td>replace</td></tr><tr><td><code>typology_hits</code></td><td><code>list[dict]</code></td><td>replace</td></tr><tr><td><code>typology_choice</code></td><td><code>dict</code></td><td>replace</td></tr><tr><td><code>draft</code></td><td><code>dict | None</code></td><td>replace</td></tr><tr><td><code>validation</code></td><td><code>dict</code></td><td>replace</td></tr><tr><td><code>repair_count</code></td><td><code>int</code></td><td>replace</td></tr><tr><td><code>llm_calls</code></td><td><code>int</code></td><td>replace</td></tr><tr><td><code>tool_calls</code></td><td><code>int</code></td><td>replace</td></tr><tr><td><code>started</code></td><td><code>float</code></td><td>replace</td></tr><tr><td><code>degraded</code></td><td><code>bool</code></td><td>replace</td></tr><tr><td><code>degrade_reason</code></td><td><code>str</code></td><td>replace</td></tr><tr><td><code>status</code></td><td><code>str</code></td><td>replace</td></tr><tr><td><code>decision</code></td><td><code>dict</code></td><td>replace</td></tr></table></div>
+</body></html>

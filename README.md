@@ -125,6 +125,10 @@ flowchart LR
   HR --> AU[(Audit log: every step,<br/>tool call, LLM call, decision)]
 ```
 
+**The compiled LangGraph graph, with the path the recorded Demo 1 run took.** The image also shows each step's state updates and the shared state, `InvState`. Recreate it with `uv run --with playwright python scripts/show_agent_graph.py --png`. This needs no API key and no database; `--demo 2` or `--demo 3` shows the other demo runs. The interactive version is [docs/agent_graph/agent_graph.html](docs/agent_graph/agent_graph.html).
+
+![v2 investigation graph](docs/agent_graph/agent_graph.png)
+
 There's more detail in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Results: v1.1
