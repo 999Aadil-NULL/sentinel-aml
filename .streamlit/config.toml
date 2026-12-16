@@ -1,0 +1,15 @@
+[client]
+toolbarMode = "minimal"             # hide "Deploy" and developer menu items
+showSidebarNavigation = false       # navigation is the app's own top bar (app/streamlit_app.py)
+
+[theme]                             # tokens: app/theme.py (UI plan round 2, §4)
+base = "light"
+primaryColor = "#C0392B"            # deck red: risk and the primary action only
+backgroundColor = "#FBF9F4"         # cream
+secondaryBackgroundColor = "#F3EEE6"
+textColor = "#1E1E1E"
+borderColor = "#E8E2D6"             # hairline
+font = "sans-serif"
+baseFontSize = 15
+baseRadius = "12px"
+showWidgetBorder = true

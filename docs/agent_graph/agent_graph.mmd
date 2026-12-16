@@ -1,0 +1,35 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	load_alert(load_alert)
+	triage_agent(triage_agent)
+	evidence_agent(evidence_agent)
+	typology_agent(typology_agent)
+	writer_agent(writer_agent)
+	validator(validator)
+	degrade(degrade)
+	human_review(human_review)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> load_alert;
+	degrade --> human_review;
+	evidence_agent -.-> degrade;
+	evidence_agent -.-> typology_agent;
+	load_alert --> triage_agent;
+	triage_agent -.-> degrade;
+	triage_agent -.-> evidence_agent;
+	typology_agent -.-> degrade;
+	typology_agent -.-> writer_agent;
+	validator -.-> human_review;
+	validator -.-> writer_agent;
+	writer_agent -.-> degrade;
+	writer_agent -.-> validator;
+	human_review --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
+	classDef visited fill:#0F2F5D,color:#ffffff,stroke:#0F2F5D
+	class load_alert,triage_agent,evidence_agent,typology_agent,writer_agent,validator,human_review visited

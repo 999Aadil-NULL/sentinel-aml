@@ -19,6 +19,7 @@ from typing import Any
 import polars as pl
 import streamlit as st
 
+from app.data import audit_events
 from src.agents.replay import load_recordings
 from src.audit import AuditLog
 from src.db import connect_ro, default_db_path
@@ -42,6 +43,7 @@ STATUS = {
     "unavailable": ("gray", "LLM unavailable, showing facts only"),
 }
 DECISIONS = {"Escalate": "escalate", "Close": "close", "Need more info": "need_info"}
+DECISION_ICONS = {"escalate": ":material/priority_high:", "close": ":material/task_alt:", "need_info": ":material/help:"}
 
 
 @st.cache_data(show_spinner=False)
@@ -276,7 +278,7 @@ def render_replay(rec: dict[str, Any], alert_id: str, why: str, audit: AuditLog 
             cols = st.columns(3)
             choice = None
             for c, (label, val) in zip(cols, DECISIONS.items(), strict=True):
-                if c.form_submit_button(label, use_container_width=True):
+                if c.form_submit_button(label, use_container_width=True, icon=DECISION_ICONS[val]):
                     choice = val
         if choice:
             if not note.strip():
@@ -292,7 +294,7 @@ def render_replay(rec: dict[str, Any], alert_id: str, why: str, audit: AuditLog 
     with st.expander("Audit trail for this investigation"):
         evs = list(rec.get("audit", []))
         evs += [{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"], "payload_json": e["payload_json"]}
-                for e in audit.events(alert_id)
+                for e in audit_events(alert_id, audit)
                 if '"recorded_run": true' in e["payload_json"] and f'"run_id": "{rec["run_id"]}"' in e["payload_json"]]  # fmt: skip
         if evs:
             st.dataframe(pl.DataFrame([{"ts": e["ts"], "actor": e["actor"], "event": e["event"],
@@ -314,7 +316,7 @@ def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
         head.append(":gray-badge[peer: insufficient history]")
     st.markdown(" ".join(head))
     if mode != "v2":
-        st.info("The agent investigation is a v2 feature. Set `mode: v2` in config.yaml and rerun the app. "
+        st.info(icon=":material/info:", body="The agent investigation is a v2 feature. Set `mode: v2` in config.yaml and rerun the app. "
                 "The v1 tab is unaffected.")  # fmt: skip
         return
     st.caption("Agents plan and gather evidence through allowlisted read-only tools; the code validator is the "
@@ -382,7 +384,7 @@ def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
             cols = st.columns(3)
             choice = None
             for c, (label, val) in zip(cols, DECISIONS.items(), strict=True):
-                if c.form_submit_button(label, use_container_width=True):
+                if c.form_submit_button(label, use_container_width=True, icon=DECISION_ICONS[val]):
                     choice = val
         if choice:
             if not note.strip():
@@ -394,7 +396,7 @@ def render_agent_tab(alert_id: str, cfg: dict[str, Any], model: str) -> None:
                 st.rerun()
     with st.expander("Audit trail for this investigation"):
         run_id = thread_id.split(":")[-1]
-        evs = [e for e in AuditLog().events(alert_id) if f'"run_id": "{run_id}"' in e["payload_json"]]
+        evs = [e for e in audit_events(alert_id) if f'"run_id": "{run_id}"' in e["payload_json"]]
         if evs:
             st.dataframe(pl.DataFrame([{"ts": str(e["ts"])[:19], "actor": e["actor"], "event": e["event"],
                                         "payload": e["payload_json"][:200]} for e in evs]),
